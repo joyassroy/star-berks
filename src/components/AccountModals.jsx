@@ -8,6 +8,7 @@ export default function AccountModals({
   modal,
   user,
   notices = [],
+  settings = {},
   onClose,
   onRefresh,
   showToast,
@@ -53,7 +54,7 @@ export default function AccountModals({
           <LanguagePicker current={user?.language || 'English'} onRefresh={onRefresh} showToast={showToast} onClose={onClose} />
         )}
         {modal === 'notice' && <NoticeList notices={notices} />}
-        {modal === 'support' && <SupportContent showToast={showToast} />}
+        {modal === 'support' && <SupportContent settings={settings} showToast={showToast} />}
         {modal === 'about' && <AboutContent />}
         {modal === 'faq' && <FaqContent />}
       </div>
@@ -332,31 +333,44 @@ function NoticeList({ notices }) {
   )
 }
 
-function SupportContent({ showToast }) {
+function SupportContent({ settings = {}, showToast }) {
+  const tg = settings.telegram_support || '@jexo_support'
+  const wa = settings.whatsapp_support || '+880 1700-000000'
+  const note =
+    settings.support_note ||
+    'Contact our official support team on Telegram or WhatsApp for deposits, withdrawals, or VIP equipment help.'
+
   return (
     <div className="space-y-3 text-center">
       <div className="w-14 h-14 mx-auto rounded-full bg-[#e8f4ff] text-[#0b69ff] flex items-center justify-center">
         <Headphones className="w-7 h-7" />
       </div>
       <div className="text-sm font-bold text-[#0e1c47]">24/7 Live Customer Support</div>
-      <p className="text-xs text-slate-600 leading-relaxed">
-        Contact our official support team on Telegram or WhatsApp for deposits, withdrawals, or VIP equipment help.
-      </p>
+      <p className="text-xs text-slate-600 leading-relaxed">{note}</p>
       <div className="grid grid-cols-2 gap-2.5 pt-2">
         <button
           type="button"
-          onClick={() => showToast('Telegram support handle copied: @jexo_support', 'success')}
+          onClick={() => {
+            navigator.clipboard?.writeText(tg).catch(() => {})
+            showToast(`Telegram support: ${tg}`, 'success')
+          }}
           className="h-11 rounded-xl bg-[#0088cc] text-white font-bold text-sm cursor-pointer"
         >
           Telegram
         </button>
         <button
           type="button"
-          onClick={() => showToast('WhatsApp support number copied: +880 1700-000000', 'success')}
+          onClick={() => {
+            navigator.clipboard?.writeText(wa).catch(() => {})
+            showToast(`WhatsApp support: ${wa}`, 'success')
+          }}
           className="h-11 rounded-xl bg-[#25D366] text-white font-bold text-sm cursor-pointer"
         >
           WhatsApp
         </button>
+      </div>
+      <div className="text-[11px] text-slate-500 pt-1">
+        Telegram: <b>{tg}</b> · WhatsApp: <b>{wa}</b>
       </div>
     </div>
   )

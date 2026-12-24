@@ -9,6 +9,7 @@ const PRESETS = [200, 500, 2000, 5000, 10000, 15000, 20000, 25000]
 
 export default function WithdrawScreen({
   user,
+  settings = {},
   onBack,
   onNavigate,
   onRefresh,
@@ -16,6 +17,10 @@ export default function WithdrawScreen({
   showToast,
   onOpenSupport,
 }) {
+  const minBdt = settings.withdraw_min_bdt || '200'
+  const minUsdt = settings.withdraw_min_usdt || '10'
+  const feePct = settings.withdraw_fee_percent || '15'
+  const hours = settings.withdraw_hours || '10:00 AM to 5:00 PM (17:00)'
   const [amount, setAmount] = useState('')
   const [password, setPassword] = useState('')
   const [showPwd, setShowPwd] = useState(false)
@@ -206,15 +211,15 @@ export default function WithdrawScreen({
         <div className="space-y-2 px-1 text-[13px] text-[#1e293b]">
           <div className="flex items-start gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#ef1427] shrink-0 mt-0.5" fill="#ef1427" stroke="white" />
-            <span>Minimum withdrawal for bKash / Nagad is ৳200.</span>
+            <span>Minimum withdrawal for bKash / Nagad is ৳{minBdt}.</span>
           </div>
           <div className="flex items-start gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#ef1427] shrink-0 mt-0.5" fill="#ef1427" stroke="white" />
-            <span>Minimum withdrawal for USDT is 10 USDT.</span>
+            <span>Minimum withdrawal for USDT is {minUsdt} USDT.</span>
           </div>
           <div className="flex items-start gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#ef1427] shrink-0 mt-0.5" fill="#ef1427" stroke="white" />
-            <span>Withdraw time 10:00 AM to 5:00 PM (17:00). Withdrawal fee 15%.</span>
+            <span>Withdraw time {hours}. Withdrawal fee {feePct}%.</span>
           </div>
         </div>
       </form>

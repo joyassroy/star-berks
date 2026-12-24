@@ -1,0 +1,38 @@
+import { NextResponse } from 'next/server'
+import { getAdminSession } from '@/lib/adminAuth'
+import { getDb, formatTimestamp } from '@/lib/db'
+
+export async function POST(req) {
+  const admin = await getAdminSession()
+  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  try {
+    const body = await req.json()
+    const title = String(body.title || '').trim()
+    const text = String(body.body || '').trim()
+    if (!title || !text) return NextResponse.json({ error: 'Title and body are required.' }, { status: 400 })
+
+    const db = getDb()
+    db.prepare('INSERT INTO notices (title, body, created_at) VALUES (?, ?, ?)').run(
+      title,
+      text,
+      formatTimestamp()
+    )
+    return NextResponse.json({ ok: true })
+  } catch {
+    return NextResponse.json({ error: 'Failed to create notice.' }, { status: 500 })
+  }
+}
+
+export async function DELETE(req) {
+  const admin = await getAdminSession()
+  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const { searchParams } = new URL(req.url)
+  const id = Number(searchParams.get('id'))
+  if (!id) return NextResponse.json({ error: 'Missing id.' }, { status: 400 })
+
+  const db = getDb()
+  db.prepare('DELETE FROM notices WHERE id = ?').run(id)
+  return NextResponse.json({ ok: true })
+}

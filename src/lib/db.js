@@ -42,9 +42,31 @@ export function maskAddress(address, walletType) {
   return s
 }
 
+const DEFAULT_SETTINGS = [
+  { key: 'telegram_support', value: '@jexo_support' },
+  { key: 'whatsapp_support', value: '+880 1700-000000' },
+  {
+    key: 'support_note',
+    value: 'Contact our official support team on Telegram or WhatsApp for deposits, withdrawals, or VIP equipment help.',
+  },
+  { key: 'usdt_rate', value: '127' },
+  { key: 'withdraw_fee_percent', value: '15' },
+  { key: 'withdraw_min_bdt', value: '200' },
+  { key: 'withdraw_min_usdt', value: '10' },
+  { key: 'withdraw_hours', value: '10:00 AM to 5:00 PM (17:00)' },
+]
+
+const DEFAULT_PAYMENT_METHODS = [
+  { id: 1, method: 'Nagad', label: 'Nagad Personal 1', account_value: '01700-112233', channel: 'sendmoney', is_active: 1, created_at: '2026-12-20 10:00:00' },
+  { id: 2, method: 'Nagad', label: 'Nagad Agent 2', account_value: '01800-445566', channel: 'cashout', is_active: 1, created_at: '2026-12-20 10:05:00' },
+  { id: 3, method: 'bKash', label: 'bKash Personal 1', account_value: '01900-778899', channel: 'sendmoney', is_active: 1, created_at: '2026-12-20 10:10:00' },
+  { id: 4, method: 'bKash', label: 'bKash Agent 2', account_value: '01600-223344', channel: 'cashout', is_active: 1, created_at: '2026-12-20 10:15:00' },
+  { id: 5, method: 'USDT', label: 'USDT TRC-20 Wallet', account_value: 'TX9aJexoGreenEnergyTRC20Wallet8899', channel: 'TRC20', is_active: 1, created_at: '2026-12-20 10:20:00' },
+  { id: 6, method: 'USDT', label: 'USDT BEP-20 Wallet', account_value: '0x71C9JexoGreenEnergyBEP20Wallet1234', channel: 'BEP20', is_active: 1, created_at: '2026-12-20 10:25:00' },
+]
+
 function tryLoadNodeSqlite() {
   try {
-    // Load dynamically so bundlers and Node 20 runtimes never crash at module import time.
     const req = eval('require')
     const sqlite = req('node:sqlite')
     return sqlite?.DatabaseSync || null
@@ -65,7 +87,20 @@ function createInitialStore() {
       user_records: 3,
       notices: 3,
       gift_redemptions: 0,
+      admins: 1,
+      payment_methods: DEFAULT_PAYMENT_METHODS.length,
     },
+    admins: [
+      {
+        id: 1,
+        username: 'admin',
+        password_hash: hashPassword('Admin@2026'),
+        updated_at: '2026-12-24 10:00:00',
+      },
+    ],
+    admin_sessions: [],
+    payment_methods: DEFAULT_PAYMENT_METHODS.map((p) => ({ ...p })),
+    site_settings: DEFAULT_SETTINGS.map((s) => ({ ...s })),
     users: [
       {
         id: sumonId,
@@ -185,19 +220,30 @@ function createInitialStore() {
   }
 }
 
+function hydrateFallbackStore(store) {
+  const defaults = createInitialStore()
+  if (!store.admins || store.admins.length === 0) store.admins = defaults.admins
+  if (!store.admin_sessions) store.admin_sessions = []
+  if (!store.payment_methods) store.payment_methods = defaults.payment_methods
+  if (!store.site_settings) store.site_settings = defaults.site_settings
+  if (!store.counters.admins) store.counters.admins = store.admins.length
+  if (!store.counters.payment_methods) store.counters.payment_methods = store.payment_methods.length
+  return store
+}
+
 function createJsonFallbackDb() {
   if (!fs.existsSync(DATA_DIR)) {
     try {
       fs.mkdirSync(DATA_DIR, { recursive: true })
     } catch {
-      // Ignore mkdir failure; stay in memory
+      // Ignore
     }
   }
 
   let store
   try {
     if (fs.existsSync(FALLBACK_JSON_PATH)) {
-      store = JSON.parse(fs.readFileSync(FALLBACK_JSON_PATH, 'utf8'))
+      store = hydrateFallbackStore(JSON.parse(fs.readFileSync(FALLBACK_JSON_PATH, 'utf8')))
     }
   } catch {
     store = null
@@ -207,7 +253,7 @@ function createJsonFallbackDb() {
     try {
       fs.writeFileSync(FALLBACK_JSON_PATH, JSON.stringify(store))
     } catch {
-      // Ignore write error; keep working in memory
+      // Ignore
     }
   }
 
@@ -215,7 +261,7 @@ function createJsonFallbackDb() {
     try {
       fs.writeFileSync(FALLBACK_JSON_PATH, JSON.stringify(store))
     } catch {
-      // Ignore write error
+      // Ignore
     }
   }
 
@@ -223,29 +269,52 @@ function createJsonFallbackDb() {
   const clone = (row) => (row ? { ...row } : undefined)
 
   return {
+    __isFallback: true,
     exec() {},
     prepare(rawSql) {
       const sql = rawSql.replace(/\s+/g, ' ').trim()
 
-      const matchAll = () => {
-        if (sql.includes('FROM equipment_plans ORDER BY level ASC')) {
-          return [...store.equipment_plans].sort((a, b) => a.level - b.level).map(clone)
-        }
-        if (sql.includes('FROM notices ORDER BY id DESC')) {
-          return [...store.notices].sort((a, b) => b.id - a.id).map(clone)
-        }
-        return null
-      }
-
       return {
         all(...args) {
-          const simple = matchAll()
-          if (simple) return simple
+          if (sql.includes('FROM equipment_plans ORDER BY level ASC')) {
+            return [...store.equipment_plans].sort((a, b) => a.level - b.level).map(clone)
+          }
+          if (sql.includes('FROM notices ORDER BY id DESC')) {
+            return [...store.notices].sort((a, b) => b.id - a.id).map(clone)
+          }
+          if (sql.includes('FROM gift_codes')) {
+            return [...store.gift_codes].map(clone)
+          }
+          if (sql.includes('FROM payment_methods WHERE is_active = 1')) {
+            return store.payment_methods.filter((p) => Number(p.is_active) === 1).sort((a, b) => a.id - b.id).map(clone)
+          }
+          if (sql.includes('FROM payment_methods')) {
+            return [...store.payment_methods].sort((a, b) => a.id - b.id).map(clone)
+          }
+          if (sql.includes('FROM site_settings')) {
+            return [...store.site_settings].map(clone)
+          }
           if (sql.includes('FROM deposits WHERE user_id = ?')) {
             return store.deposits.filter((d) => d.user_id === args[0]).sort((a, b) => b.id - a.id).map(clone)
           }
+          if (sql.includes('FROM deposits')) {
+            return store.deposits
+              .map((d) => {
+                const u = store.users.find((x) => x.id === d.user_id)
+                return { ...d, user_name: u?.name || 'User', user_phone: u?.phone || '' }
+              })
+              .sort((a, b) => b.id - a.id)
+          }
           if (sql.includes('FROM withdrawals WHERE user_id = ?')) {
             return store.withdrawals.filter((w) => w.user_id === args[0]).sort((a, b) => b.id - a.id).map(clone)
+          }
+          if (sql.includes('FROM withdrawals')) {
+            return store.withdrawals
+              .map((w) => {
+                const u = store.users.find((x) => x.id === w.user_id)
+                return { ...w, user_name: u?.name || 'User', user_phone: u?.phone || '' }
+              })
+              .sort((a, b) => b.id - a.id)
           }
           if (sql.includes('FROM user_records WHERE user_id = ?')) {
             return store.user_records.filter((r) => r.user_id === args[0]).sort((a, b) => b.id - a.id).map(clone)
@@ -265,10 +334,46 @@ function createJsonFallbackDb() {
                 created_at: u.created_at,
               }))
           }
+          if (sql.includes('FROM users ORDER BY id DESC')) {
+            return [...store.users]
+              .sort((a, b) => b.id - a.id)
+              .map((u) => {
+                const w = store.bound_wallets.find((x) => x.user_id === u.id)
+                return {
+                  id: u.id,
+                  uid: u.uid,
+                  name: u.name,
+                  phone: u.phone,
+                  vip_level: u.vip_level,
+                  balance: u.balance,
+                  recharge_total: u.recharge_total,
+                  total_income: u.total_income,
+                  today_income: u.today_income,
+                  refer_code: u.refer_code,
+                  language: u.language,
+                  has_withdraw_password: u.withdraw_password_hash ? 1 : 0,
+                  wallet_type: w?.wallet_type || null,
+                  wallet_address: w?.account_address || null,
+                  created_at: u.created_at,
+                }
+              })
+          }
           return []
         },
 
         get(...args) {
+          if (sql.includes('FROM admin_sessions s JOIN admins a')) {
+            const session = store.admin_sessions.find((s) => s.token === args[0])
+            if (!session) return undefined
+            const a = store.admins.find((x) => x.id === session.admin_id)
+            return a ? { id: a.id, username: a.username, updated_at: a.updated_at } : undefined
+          }
+          if (sql.includes('FROM admins WHERE username = ?')) {
+            return clone(store.admins.find((a) => a.username === args[0]))
+          }
+          if (sql.includes('FROM admins WHERE id = ?')) {
+            return clone(store.admins.find((a) => a.id === args[0]))
+          }
           if (sql.includes('FROM sessions s JOIN users u')) {
             const session = store.sessions.find((s) => s.token === args[0])
             if (!session) return undefined
@@ -293,6 +398,12 @@ function createJsonFallbackDb() {
               has_withdraw_password: u.withdraw_password_hash ? 1 : 0,
             }
           }
+          if (sql.includes('FROM deposits WHERE id = ?')) {
+            return clone(store.deposits.find((d) => d.id === args[0]))
+          }
+          if (sql.includes('FROM withdrawals WHERE id = ?')) {
+            return clone(store.withdrawals.find((w) => w.id === args[0]))
+          }
           if (sql.includes('FROM users WHERE phone = ?')) {
             return clone(store.users.find((u) => u.phone === args[0]))
           }
@@ -311,10 +422,172 @@ function createJsonFallbackDb() {
           if (sql.includes('FROM gift_redemptions WHERE user_id = ? AND code = ?')) {
             return clone(store.gift_redemptions.find((r) => r.user_id === args[0] && r.code === args[1]))
           }
+          if (sql.includes('FROM site_settings WHERE key = ?')) {
+            return clone(store.site_settings.find((s) => s.key === args[0]))
+          }
           return undefined
         },
 
         run(...args) {
+          if (sql.startsWith('INSERT INTO admin_sessions')) {
+            store.admin_sessions.push({ token: args[0], admin_id: args[1], created_at: args[2] })
+            persist()
+            return { changes: 1 }
+          }
+          if (sql.startsWith('DELETE FROM admin_sessions')) {
+            store.admin_sessions = store.admin_sessions.filter((s) => s.token !== args[0])
+            persist()
+            return { changes: 1 }
+          }
+          if (sql.startsWith('UPDATE admins SET username = ?, password_hash = ?, updated_at = ?')) {
+            const a = store.admins.find((x) => x.id === args[3])
+            if (a) {
+              a.username = args[0]
+              a.password_hash = args[1]
+              a.updated_at = args[2]
+            }
+            persist()
+            return { changes: a ? 1 : 0 }
+          }
+          if (sql.startsWith('UPDATE admins SET username = ?, updated_at = ?')) {
+            const a = store.admins.find((x) => x.id === args[2])
+            if (a) {
+              a.username = args[0]
+              a.updated_at = args[1]
+            }
+            persist()
+            return { changes: a ? 1 : 0 }
+          }
+          if (sql.startsWith('INSERT INTO payment_methods')) {
+            const id = ++store.counters.payment_methods
+            store.payment_methods.push({
+              id,
+              method: args[0],
+              label: args[1],
+              account_value: args[2],
+              channel: args[3],
+              is_active: args[4],
+              created_at: args[5],
+            })
+            persist()
+            return { lastInsertRowid: id, changes: 1 }
+          }
+          if (sql.startsWith('UPDATE payment_methods SET method = ?')) {
+            const p = store.payment_methods.find((x) => x.id === args[5])
+            if (p) {
+              p.method = args[0]
+              p.label = args[1]
+              p.account_value = args[2]
+              p.channel = args[3]
+              p.is_active = args[4]
+            }
+            persist()
+            return { changes: p ? 1 : 0 }
+          }
+          if (sql.startsWith('DELETE FROM payment_methods')) {
+            store.payment_methods = store.payment_methods.filter((x) => x.id !== args[0])
+            persist()
+            return { changes: 1 }
+          }
+          if (sql.startsWith('INSERT INTO site_settings')) {
+            const existing = store.site_settings.find((s) => s.key === args[0])
+            if (existing) existing.value = String(args[1])
+            else store.site_settings.push({ key: args[0], value: String(args[1]) })
+            persist()
+            return { changes: 1 }
+          }
+          if (sql.startsWith('UPDATE deposits SET status = ?')) {
+            const d = store.deposits.find((x) => x.id === args[1])
+            if (d) d.status = args[0]
+            persist()
+            return { changes: d ? 1 : 0 }
+          }
+          if (sql.startsWith('UPDATE withdrawals SET status = ?')) {
+            const w = store.withdrawals.find((x) => x.id === args[1])
+            if (w) w.status = args[0]
+            persist()
+            return { changes: w ? 1 : 0 }
+          }
+          if (sql.startsWith('UPDATE users SET balance = ROUND(balance + ?, 2), recharge_total = ROUND(recharge_total + ?, 2)')) {
+            const u = store.users.find((x) => x.id === args[2])
+            if (u) {
+              u.balance = round2(u.balance + args[0])
+              u.recharge_total = round2(u.recharge_total + args[1])
+            }
+            persist()
+            return { changes: u ? 1 : 0 }
+          }
+          if (sql.startsWith('UPDATE users SET balance = ROUND(balance + ?, 2) WHERE id = ?')) {
+            const u = store.users.find((x) => x.id === args[1])
+            if (u) u.balance = round2(u.balance + args[0])
+            persist()
+            return { changes: u ? 1 : 0 }
+          }
+          if (sql.startsWith('UPDATE users SET name = ?, phone = ?, vip_level = ?, balance = ?, recharge_total = ?, total_income = ?, today_income = ?')) {
+            const u = store.users.find((x) => x.id === args[7])
+            if (u) {
+              u.name = args[0]
+              u.phone = args[1]
+              u.vip_level = args[2]
+              u.balance = round2(args[3])
+              u.recharge_total = round2(args[4])
+              u.total_income = round2(args[5])
+              u.today_income = round2(args[6])
+            }
+            persist()
+            return { changes: u ? 1 : 0 }
+          }
+          if (sql.startsWith('DELETE FROM bound_wallets WHERE user_id = ?')) {
+            store.bound_wallets = store.bound_wallets.filter((w) => w.user_id !== args[0])
+            persist()
+            return { changes: 1 }
+          }
+          if (sql.startsWith('UPDATE bound_wallets SET wallet_type = ?, account_address = ?')) {
+            const w = store.bound_wallets.find((x) => x.user_id === args[2])
+            if (w) {
+              w.wallet_type = args[0]
+              w.account_address = args[1]
+            }
+            persist()
+            return { changes: w ? 1 : 0 }
+          }
+          if (sql.startsWith('UPDATE equipment_plans SET daily_income = ?')) {
+            const p = store.equipment_plans.find((x) => x.id === args[3])
+            if (p) {
+              p.daily_income = args[0]
+              p.cash_pledge = args[1]
+              p.upgrade_bonus = args[2]
+            }
+            persist()
+            return { changes: p ? 1 : 0 }
+          }
+          if (sql.startsWith('INSERT INTO notices')) {
+            const id = ++store.counters.notices
+            store.notices.push({ id, title: args[0], body: args[1], created_at: args[2] })
+            persist()
+            return { lastInsertRowid: id, changes: 1 }
+          }
+          if (sql.startsWith('DELETE FROM notices')) {
+            store.notices = store.notices.filter((n) => n.id !== args[0])
+            persist()
+            return { changes: 1 }
+          }
+          if (sql.startsWith('INSERT INTO gift_codes')) {
+            const existing = store.gift_codes.find((g) => g.code === args[0])
+            if (existing) {
+              existing.amount = args[1]
+              existing.description = args[2]
+            } else {
+              store.gift_codes.push({ code: args[0], amount: args[1], description: args[2] })
+            }
+            persist()
+            return { changes: 1 }
+          }
+          if (sql.startsWith('DELETE FROM gift_codes')) {
+            store.gift_codes = store.gift_codes.filter((g) => g.code !== args[0])
+            persist()
+            return { changes: 1 }
+          }
           if (sql.startsWith('INSERT INTO sessions')) {
             store.sessions.push({ token: args[0], user_id: args[1], created_at: args[2] })
             persist()
@@ -481,6 +754,35 @@ function initSchema(db) {
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
 
+    CREATE TABLE IF NOT EXISTS admins (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+      token TEXT PRIMARY KEY,
+      admin_id INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (admin_id) REFERENCES admins(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS payment_methods (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      method TEXT NOT NULL,
+      label TEXT NOT NULL,
+      account_value TEXT NOT NULL,
+      channel TEXT NOT NULL DEFAULT 'sendmoney',
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS site_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       uid TEXT UNIQUE NOT NULL,
@@ -592,6 +894,29 @@ function initSchema(db) {
 function seedDatabase(db) {
   const seed = createInitialStore()
 
+  if (db.prepare('SELECT COUNT(*) as count FROM admins').get().count === 0) {
+    const insertAdmin = db.prepare('INSERT INTO admins (username, password_hash, updated_at) VALUES (?, ?, ?)')
+    for (const a of seed.admins) {
+      insertAdmin.run(a.username, a.password_hash, a.updated_at)
+    }
+  }
+
+  if (db.prepare('SELECT COUNT(*) as count FROM payment_methods').get().count === 0) {
+    const insertPM = db.prepare(
+      'INSERT INTO payment_methods (method, label, account_value, channel, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+    )
+    for (const p of seed.payment_methods) {
+      insertPM.run(p.method, p.label, p.account_value, p.channel, p.is_active, p.created_at)
+    }
+  }
+
+  if (db.prepare('SELECT COUNT(*) as count FROM site_settings').get().count === 0) {
+    const insertSetting = db.prepare('INSERT INTO site_settings (key, value) VALUES (?, ?)')
+    for (const s of seed.site_settings) {
+      insertSetting.run(s.key, s.value)
+    }
+  }
+
   if (db.prepare('SELECT COUNT(*) as count FROM equipment_plans').get().count === 0) {
     const insertPlan = db.prepare(`
       INSERT INTO equipment_plans (level, name, daily_income, cash_pledge, upgrade_bonus, image)
@@ -690,6 +1015,20 @@ function seedDatabase(db) {
       insertRecord.run(sumonId, r.title, r.category, r.amount, r.created_at)
     }
   }
+}
+
+export function getSiteConfig(db) {
+  const settingsRows = db.prepare('SELECT key, value FROM site_settings').all()
+  const settings = {}
+  for (const s of DEFAULT_SETTINGS) settings[s.key] = s.value
+  for (const row of settingsRows) settings[row.key] = row.value
+
+  const paymentMethods = db
+    .prepare('SELECT * FROM payment_methods WHERE is_active = 1 ORDER BY id ASC')
+    .all()
+    .map((row) => ({ ...row }))
+
+  return { settings, paymentMethods }
 }
 
 export function getDb() {

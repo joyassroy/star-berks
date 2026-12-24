@@ -1,0 +1,30 @@
+import { NextResponse } from 'next/server'
+import { getAdminSession } from '@/lib/adminAuth'
+import { getDb } from '@/lib/db'
+
+export async function PATCH(req) {
+  const admin = await getAdminSession()
+  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  try {
+    const body = await req.json()
+    const id = Number(body.id)
+    const dailyIncome = Number(body.daily_income)
+    const cashPledge = Number(body.cash_pledge)
+    const upgradeBonus = Number(body.upgrade_bonus)
+
+    if (!id || !Number.isFinite(dailyIncome) || !Number.isFinite(cashPledge) || !Number.isFinite(upgradeBonus)) {
+      return NextResponse.json({ error: 'Invalid equipment plan values.' }, { status: 400 })
+    }
+
+    const db = getDb()
+    db.prepare(
+      'UPDATE equipment_plans SET daily_income = ?, cash_pledge = ?, upgrade_bonus = ? WHERE id = ?'
+    ).run(dailyIncome, cashPledge, upgradeBonus, id)
+
+    return NextResponse.json({ ok: true })
+  } catch (err) {
+    console.error('Equipment update error:', err)
+    return NextResponse.json({ error: 'Failed to update equipment plan.' }, { status: 500 })
+  }
+}

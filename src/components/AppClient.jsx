@@ -16,10 +16,18 @@ import AccountModals from './AccountModals'
 import BottomNav from './BottomNav'
 import Toast from './Toast'
 
-export default function AppClient({ initialUser, initialPlans = [], initialNotices = [] }) {
+export default function AppClient({
+  initialUser,
+  initialPlans = [],
+  initialNotices = [],
+  initialSettings = {},
+  initialPaymentMethods = [],
+}) {
   const [user, setUser] = useState(initialUser)
   const [plans, setPlans] = useState(initialPlans)
   const [notices, setNotices] = useState(initialNotices)
+  const [settings, setSettings] = useState(initialSettings)
+  const [paymentMethods, setPaymentMethods] = useState(initialPaymentMethods)
   const [screen, setScreen] = useState('home')
   const [modal, setModal] = useState(null)
   const [toast, setToast] = useState(null)
@@ -37,6 +45,8 @@ export default function AppClient({ initialUser, initialPlans = [], initialNotic
     setUser(data.user || null)
     if (data.plans) setPlans(data.plans)
     if (data.notices) setNotices(data.notices)
+    if (data.settings) setSettings(data.settings)
+    if (data.paymentMethods) setPaymentMethods(data.paymentMethods)
   }, [])
 
   async function handleLogout() {
@@ -114,6 +124,8 @@ export default function AppClient({ initialUser, initialPlans = [], initialNotic
       {screen === 'deposit' && (
         <DepositScreen
           user={user}
+          settings={settings}
+          paymentMethods={paymentMethods}
           onBack={() => setScreen('home')}
           onRefresh={refreshMe}
           onSuccessHistory={() => setScreen('deposit-history')}
@@ -134,6 +146,7 @@ export default function AppClient({ initialUser, initialPlans = [], initialNotic
       {screen === 'withdraw' && (
         <WithdrawScreen
           user={user}
+          settings={settings}
           onBack={() => setScreen('home')}
           onNavigate={setScreen}
           onRefresh={refreshMe}
@@ -175,6 +188,7 @@ export default function AppClient({ initialUser, initialPlans = [], initialNotic
         modal={modal}
         user={user}
         notices={notices}
+        settings={settings}
         onClose={() => setModal(null)}
         onRefresh={refreshMe}
         showToast={showToast}

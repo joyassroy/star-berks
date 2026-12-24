@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { ChevronLeft, RefreshCw, X, ChevronDown, ChevronUp, BookOpen, Wallet } from 'lucide-react'
+import { ChevronLeft, RefreshCw, X, ChevronDown, ChevronUp, BookOpen, Wallet, Copy } from 'lucide-react'
 import { NagadIcon, BkashIcon, UsdtIcon } from '@/components/BrandAssets'
 import { formatBDT } from '@/lib/i18n'
 
@@ -32,17 +32,35 @@ const USD_PRESETS = [
 
 const RATE = 127
 
-export default function DepositScreen({ user, onBack, onRefresh, onSuccessHistory, showToast }) {
+export default function DepositScreen({
+  user,
+  settings = {},
+  paymentMethods = [],
+  onBack,
+  onRefresh,
+  onSuccessHistory,
+  showToast,
+}) {
   const [method, setMethod] = useState('Nagad')
   const [bdtAmount, setBdtAmount] = useState('1000')
   const [usdAmount, setUsdAmount] = useState('10')
   const [showInstructions, setShowInstructions] = useState(true)
   const [submitting, setSubmitting] = useState(false)
 
+  const rate = Number(settings.usdt_rate || RATE)
   const isUsdt = method === 'USDT'
   const numericBdt = Number(bdtAmount || 0)
   const numericUsd = Number(usdAmount || 0)
-  const convertedBdt = Math.round(numericUsd * RATE)
+  const convertedBdt = Math.round(numericUsd * rate)
+
+  const activeAccounts = paymentMethods.filter(
+    (p) => String(p.method).toLowerCase() === method.toLowerCase()
+  )
+
+  function copyAccount(val, label) {
+    navigator.clipboard?.writeText(val).catch(() => {})
+    showToast(`${label} copied: ${val}`, 'success')
+  }
 
   async function handleDeposit() {
     const amount = isUsdt ? numericUsd : numericBdt
@@ -160,6 +178,38 @@ export default function DepositScreen({ user, onBack, onRefresh, onSuccessHistor
             </span>
           </button>
         </div>
+
+        {/* Dynamic Receiving Accounts from Admin */}
+        {activeAccounts.length > 0 && (
+          <div className="bg-white rounded-2xl p-3.5 shadow-card border border-slate-100 space-y-2">
+            <div className="text-[13px] font-bold text-[#0e1c47]">
+              Official {method} Receiving Accounts
+            </div>
+            {activeAccounts.map((acc) => (
+              <div
+                key={acc.id}
+                className="flex items-center justify-between gap-2 bg-[#fff5f6] border border-[#ffd8dc] rounded-xl px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold text-[#ef1427]">
+                    {acc.label} · {acc.channel}
+                  </div>
+                  <div className="text-[13px] font-extrabold text-[#0e1c47] font-mono break-all">
+                    {acc.account_value}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => copyAccount(acc.account_value, acc.label)}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#ef1427] text-white text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  Copy
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Amount selector card */}
         <div className="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
