@@ -3,12 +3,6 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  webpack: (config, { isServer }) => {
-    if (isServer) {
-      config.externals = [...(config.externals || []), 'node:sqlite']
-    }
-    return config
-  },
 }
 
 export default nextConfig

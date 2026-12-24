@@ -6,16 +6,24 @@ import AppClient from '@/components/AppClient'
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
-  const user = await getSessionUser()
-  const db = getDb()
-  const plans = db
-    .prepare('SELECT * FROM equipment_plans ORDER BY level ASC')
-    .all()
-    .map((row) => ({ ...row }))
-  const notices = db
-    .prepare('SELECT * FROM notices ORDER BY id DESC')
-    .all()
-    .map((row) => ({ ...row }))
+  let user = null
+  let plans = []
+  let notices = []
+
+  try {
+    user = await getSessionUser()
+    const db = getDb()
+    plans = db
+      .prepare('SELECT * FROM equipment_plans ORDER BY level ASC')
+      .all()
+      .map((row) => ({ ...row }))
+    notices = db
+      .prepare('SELECT * FROM notices ORDER BY id DESC')
+      .all()
+      .map((row) => ({ ...row }))
+  } catch (err) {
+    console.error('HomePage SSR error:', err)
+  }
 
   return (
     <AppClient
