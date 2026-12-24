@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --brand-green: #008c45;
+  --brand-green-dark: #006e35;
+  --brand-blue: #0b69ff;
+  --brand-cyan: #00c2ff;
+  --brand-red: #f21d2f;
+  --brand-red-dark: #d90f22;
+  --text-navy: #0e1c47;
+  --bg-app: #f3f7ff;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  background: #e5ecf7;
+  color: var(--text-navy);
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+.mobile-shell {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: linear-gradient(180deg, #eff6ff 0%, #f5f9ff 40%, #eef4ff 100%);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 12px 48px rgba(10, 32, 80, 0.14);
+  overflow-x: clip;
+}
+
+@media (min-width: 431px) {
+  body {
+    padding: 14px 0;
+  }
+  .mobile-shell {
+    min-height: calc(100dvh - 28px);
+    border-radius: 28px;
+    overflow-y: auto;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.gradient-blue-bar {
+  background: linear-gradient(90deg, #00c4ff 0%, #0a6eff 52%, #00a8ff 100%);
+}
+
+.gradient-blue-card {
+  background: linear-gradient(135deg, #00c6ff 0%, #0b6dff 48%, #0252e8 100%);
+}
+
+.gradient-red-card {
+  background: linear-gradient(135deg, #ff3a48 0%, #ef1427 55%, #d6091b 100%);
+}
+
+.gradient-power-btn {
+  background: linear-gradient(90deg, #0568ff 0%, #00b8ff 50%, #0868ff 100%);
+}
+
+.shadow-soft {
+  box-shadow: 0 6px 20px rgba(18, 60, 140, 0.08);
+}
+
+.shadow-card {
+  box-shadow: 0 4px 16px rgba(15, 45, 110, 0.07);
+}
+
+.shadow-nav {
+  box-shadow: 0 -4px 20px rgba(18, 55, 130, 0.08);
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

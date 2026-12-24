@@ -1,0 +1,187 @@
+'use client'
+
+import React, { useState } from 'react'
+import { ChevronLeft, ChevronRight, Wallet, User, Plus, Lock, ShieldCheck } from 'lucide-react'
+import { SupportFloatButton } from '@/components/BrandAssets'
+
+const WALLET_OPTIONS = ['Nagad', 'bKash', 'USDT (TRC-20)', 'USDT (BEP-20)']
+
+export default function WalletScreen({ user, onBack, onRefresh, showToast, onOpenSupport }) {
+  const [walletType, setWalletType] = useState(user?.boundWallet?.walletType || '')
+  const [accountAddress, setAccountAddress] = useState(user?.boundWallet?.accountAddress || '')
+  const [loading, setLoading] = useState(false)
+
+  const isBound = Boolean(user?.boundWallet)
+
+  async function handleBind(e) {
+    e.preventDefault()
+    if (isBound) {
+      showToast('Account is already bound. Contact admin to modify.', 'error')
+      return
+    }
+    if (!walletType || !accountAddress) {
+      showToast('Select E-Wallet and enter account number / USDT address.', 'error')
+      return
+    }
+    setLoading(true)
+    try {
+      const res = await fetch('/api/wallet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ walletType, accountAddress }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        showToast(data.error || 'Could not bind account.', 'error')
+        return
+      }
+      showToast('E-Wallet bound successfully!', 'success')
+      await onRefresh()
+    } catch {
+      showToast('Network error.', 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="flex-1 flex flex-col bg-[#f5f6fa] pb-28">
+      {/* Header */}
+      <div className="bg-white h-13 px-3 flex items-center justify-between border-b border-slate-100">
+        <button
+          type="button"
+          onClick={onBack}
+          className="w-8 h-8 rounded-lg bg-[#fff2f3] text-[#ef1427] flex items-center justify-center cursor-pointer"
+          aria-label="Back"
+        >
+          <ChevronLeft className="w-5 h-5" strokeWidth={2.5} />
+        </button>
+        <h1 className="text-[20px] font-extrabold text-[#ef1427]">Wallet</h1>
+        <div className="w-8" />
+      </div>
+
+      <div className="p-3 space-y-3.5">
+        {/* Red E-Wallet banner */}
+        <div className="gradient-red-card rounded-2xl p-4 text-white flex items-center gap-3 shadow-md relative overflow-hidden">
+          <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center text-[#ef1427] shrink-0 shadow-sm">
+            <Wallet className="w-6 h-6" fill="#ef1427" stroke="#ef1427" />
+          </div>
+          <div className="flex-1 min-w-0 z-10">
+            <div className="text-[16px] font-extrabold">E-Wallet</div>
+            <div className="text-[12px] text-white/90 leading-snug mt-0.5">
+              Use bKash or Nagad or USDT for local currency withdrawals
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-white shrink-0 z-10" />
+        </div>
+
+        {/* Bind Account Card */}
+        <form onSubmit={handleBind} className="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3">
+          <div>
+            <h2 className="text-[16px] font-extrabold text-[#0e1c47]">Bind Account</h2>
+            <p className="text-[12.5px] text-slate-500 mt-0.5">
+              Link your e-wallet account to withdraw easily.
+            </p>
+          </div>
+
+          {isBound ? (
+            <div className="rounded-xl bg-[#fff1f2] border border-[#fecdd3] p-3.5 flex items-center justify-between">
+              <div>
+                <div className="text-xs font-bold uppercase text-[#ef1427]">
+                  {user.boundWallet.walletType} (Bound)
+                </div>
+                <div className="text-[15px] font-extrabold text-[#0e1c47] mt-0.5">
+                  {user.boundWallet.maskedAddress}
+                </div>
+              </div>
+              <ShieldCheck className="w-6 h-6 text-[#059669]" />
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-2.5 h-[48px] px-3.5 rounded-xl border border-slate-200 bg-white">
+                <Wallet className="w-5 h-5 text-[#ef1427] shrink-0" />
+                <select
+                  value={walletType}
+                  onChange={(e) => setWalletType(e.target.value)}
+                  className="flex-1 bg-transparent outline-none text-[14px] font-medium text-[#0e1c47]"
+                >
+                  <option value="">Select E-Wallet</option>
+                  {WALLET_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center gap-2.5 h-[48px] px-3.5 rounded-xl border border-slate-200 bg-white">
+                <User className="w-5 h-5 text-[#ef1427] shrink-0" fill="#ef1427" />
+                <input
+                  type="text"
+                  value={accountAddress}
+                  onChange={(e) => setAccountAddress(e.target.value)}
+                  placeholder="Enter bKash / Nagad / USDT address"
+                  className="flex-1 bg-transparent outline-none text-[14px] text-[#0e1c47] placeholder:text-slate-400"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full h-[46px] rounded-full bg-gradient-to-r from-[#ff2d3f] to-[#eb1224] text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition-transform cursor-pointer disabled:opacity-60"
+              >
+                <span className="w-5 h-5 rounded-full bg-white text-[#ef1427] flex items-center justify-center">
+                  <Plus className="w-3.5 h-3.5" strokeWidth={3} />
+                </span>
+                {loading ? 'Binding...' : 'Bind Account'}
+              </button>
+            </>
+          )}
+
+          <div className="flex items-center justify-center gap-1.5 text-[11.5px] text-slate-500 pt-0.5">
+            <Lock className="w-3.5 h-3.5" />
+            Your information is secure and encrypted
+          </div>
+        </form>
+
+        {/* Security Priority Card */}
+        <div className="bg-[#fff1f2] rounded-2xl p-4 border border-[#ffe0e3] flex items-center gap-3">
+          <div className="w-11 h-11 rounded-full bg-[#ef1427] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <ShieldCheck className="w-6 h-6" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-[14px] font-extrabold text-[#0e1c47]">Your Security is Our Priority</div>
+            <p className="text-[12px] text-slate-600 leading-snug mt-0.5">
+              Your account information is encrypted and protected with bank-level security.
+            </p>
+          </div>
+        </div>
+
+        {/* Important Information Card */}
+        <div className="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
+          <h3 className="text-[15px] font-extrabold text-[#0e1c47] mb-3.5">Important Information</h3>
+          <div className="space-y-3.5 relative">
+            <div className="absolute left-[11px] top-3 bottom-3 border-l border-dashed border-[#ef1427]/40" />
+            {[
+              ['01', 'For local currency withdrawals, bKash and Nagad are accepted.'],
+              ['02', 'For crypto withdrawals, provide a valid USDT (TRC-20) or USDT (BEP-20) address.'],
+              ['03', 'One-Time Setup: For your security, account details can only be bound once. To modify an existing account, admin permission is required.'],
+              ['04', 'Please double-check your account number or address before confirming.'],
+            ].map(([num, text]) => (
+              <div key={num} className="flex items-start gap-3 relative z-10">
+                <span className="w-6 h-6 rounded-full bg-[#ef1427] text-white text-[10.5px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                  {num}
+                </span>
+                <p className="text-[12.5px] text-[#334155] leading-relaxed border-b border-slate-100 pb-2.5 flex-1">
+                  {text}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <SupportFloatButton onClick={onOpenSupport} />
+    </div>
+  )
+}

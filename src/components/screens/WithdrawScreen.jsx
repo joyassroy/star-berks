@@ -1,0 +1,225 @@
+'use client'
+
+import React, { useState } from 'react'
+import { ChevronLeft, RefreshCw, Wallet, Lock, Eye, EyeOff, CheckCircle2 } from 'lucide-react'
+import { SupportFloatButton } from '@/components/BrandAssets'
+import { formatBDT } from '@/lib/i18n'
+
+const PRESETS = [200, 500, 2000, 5000, 10000, 15000, 20000, 25000]
+
+export default function WithdrawScreen({
+  user,
+  onBack,
+  onNavigate,
+  onRefresh,
+  onSuccessHistory,
+  showToast,
+  onOpenSupport,
+}) {
+  const [amount, setAmount] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPwd, setShowPwd] = useState(false)
+  const [loading, setLoading] = useState(false)
+
+  const wallet = user?.boundWallet
+
+  async function handleWithdraw(e) {
+    e.preventDefault()
+    if (!wallet) {
+      showToast('Please bind your E-Wallet first.', 'error')
+      onNavigate('wallet')
+      return
+    }
+    setLoading(true)
+    try {
+      const res = await fetch('/api/withdraw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: Number(amount), password }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        showToast(data.error || 'Withdrawal failed.', 'error')
+        return
+      }
+      showToast(`Withdrawal request submitted (${data.withdrawal.display_amount}).`, 'success')
+      setAmount('')
+      setPassword('')
+      await onRefresh()
+      onSuccessHistory()
+    } catch {
+      showToast('Network error.', 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="flex-1 flex flex-col bg-[#f5f6fa] pb-28">
+      {/* Header */}
+      <div className="bg-white h-13 px-3 flex items-center justify-between border-b border-slate-100 sticky top-0 z-20">
+        <button type="button" onClick={onBack} className="p-1.5 text-[#0e1c47] cursor-pointer" aria-label="Back">
+          <ChevronLeft className="w-6 h-6" strokeWidth={2.4} />
+        </button>
+        <h1 className="text-[20px] font-bold text-[#0e1c47]">Withdraw</h1>
+        <div className="w-9" />
+      </div>
+
+      <form onSubmit={handleWithdraw} className="p-3 space-y-3.5">
+        {/* Red Available Balance Card */}
+        <div className="gradient-red-card rounded-2xl p-5 text-white relative overflow-hidden shadow-[0_8px_22px_rgba(239,20,39,0.28)]">
+          <div className="relative z-10">
+            <div className="text-[14px] text-white/90 font-medium">Available Balance</div>
+            <div className="mt-2 flex items-center gap-2.5">
+              <span className="text-[31px] font-extrabold leading-none tracking-tight">
+                ৳{formatBDT(user?.balance)}
+              </span>
+              <button
+                type="button"
+                onClick={onRefresh}
+                className="text-white/90 hover:text-white active:rotate-180 transition-transform cursor-pointer"
+                aria-label="Refresh balance"
+              >
+                <RefreshCw className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+          <div className="absolute right-4 top-3 opacity-20 pointer-events-none">
+            <Wallet className="w-24 h-24 text-white" strokeWidth={1.4} />
+          </div>
+          <div className="mt-4 flex justify-end gap-1.5 text-white text-sm">
+            <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+          </div>
+        </div>
+
+        {/* E-Wallet chip */}
+        <div>
+          <span className="inline-flex items-center gap-2 bg-[#ffe9eb] text-[#0e1c47] text-[14px] font-bold px-4 py-2 rounded-xl border border-[#ffd2d6]">
+            <Wallet className="w-4 h-4 text-[#ef1427]" fill="#ef1427" />
+            E-Wallet
+          </span>
+        </div>
+
+        {/* Bound account card */}
+        <button
+          type="button"
+          onClick={() => onNavigate('wallet')}
+          className="w-full bg-white rounded-2xl px-4 py-3 shadow-card border border-slate-100 flex items-center gap-3 text-left cursor-pointer"
+        >
+          <div className="w-10 h-10 rounded-full bg-[#ffe8ea] flex items-center justify-center text-[#ef1427] shrink-0">
+            <Wallet className="w-5 h-5" fill="#ef1427" />
+          </div>
+          <div className="flex-1 min-w-0">
+            {wallet ? (
+              <>
+                <div className="text-[14px] font-extrabold text-[#0e1c47] uppercase">
+                  {wallet.walletType}
+                </div>
+                <div className="text-[13px] font-semibold text-slate-500">
+                  {wallet.maskedAddress}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-[14px] font-extrabold text-[#ef1427]">No E-Wallet Bound</div>
+                <div className="text-[12.5px] text-slate-500">Tap here to bind bKash / Nagad / USDT</div>
+              </>
+            )}
+          </div>
+        </button>
+
+        {/* Withdrawal Amount card */}
+        <div className="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[14.5px] font-bold text-[#0e1c47]">Withdrawal Amount</span>
+            <span className="text-[12px] font-semibold text-slate-500">Limits: ৳200 - ৳25,000</span>
+          </div>
+
+          <div className="grid grid-cols-4 gap-2">
+            {PRESETS.map((val) => {
+              const active = Number(amount) === val
+              return (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setAmount(String(val))}
+                  className={`h-[38px] rounded-xl text-[13px] font-bold border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#fff1f2] border-[#ef1427] text-[#ef1427]'
+                      : 'bg-white border-slate-200 text-[#ef1427]'
+                  }`}
+                >
+                  ৳{val.toLocaleString()}
+                </button>
+              )
+            })}
+          </div>
+
+          <div>
+            <label className="text-[13px] font-bold text-[#0e1c47] block mb-1.5">Enter Amount</label>
+            <div className="flex items-center gap-2.5 h-[46px] px-3.5 rounded-xl border border-slate-200 bg-white">
+              <span className="text-[19px] font-bold text-slate-600">৳</span>
+              <input
+                type="number"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="Enter your balance"
+                className="flex-1 bg-transparent outline-none text-[14.5px] text-[#0e1c47] placeholder:text-slate-400"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-[13px] font-bold text-[#0e1c47] block mb-1.5">Withdrawal Password</label>
+            <div className="flex items-center gap-2.5 h-[46px] px-3.5 rounded-xl border border-slate-200 bg-white">
+              <Lock className="w-4 h-4 text-[#0e1c47] shrink-0" fill="#334155" />
+              <input
+                type={showPwd ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your withdrawal password"
+                className="flex-1 bg-transparent outline-none text-[14.5px] text-[#0e1c47] placeholder:text-slate-400"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPwd((v) => !v)}
+                className="text-slate-600 cursor-pointer"
+                aria-label="Toggle password"
+              >
+                {showPwd ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full h-[46px] rounded-full bg-gradient-to-r from-[#ff2c3f] to-[#eb1224] text-white font-bold text-[16px] shadow-md active:scale-[0.98] transition-transform cursor-pointer disabled:opacity-60"
+          >
+            {loading ? 'Processing...' : 'Withdraw'}
+          </button>
+        </div>
+
+        {/* Rules */}
+        <div className="space-y-2 px-1 text-[13px] text-[#1e293b]">
+          <div className="flex items-start gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#ef1427] shrink-0 mt-0.5" fill="#ef1427" stroke="white" />
+            <span>Minimum withdrawal for bKash / Nagad is ৳200.</span>
+          </div>
+          <div className="flex items-start gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#ef1427] shrink-0 mt-0.5" fill="#ef1427" stroke="white" />
+            <span>Minimum withdrawal for USDT is 10 USDT.</span>
+          </div>
+          <div className="flex items-start gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#ef1427] shrink-0 mt-0.5" fill="#ef1427" stroke="white" />
+            <span>Withdraw time 10:00 AM to 5:00 PM (17:00). Withdrawal fee 15%.</span>
+          </div>
+        </div>
+      </form>
+
+      <SupportFloatButton onClick={onOpenSupport} />
+    </div>
+  )
+}

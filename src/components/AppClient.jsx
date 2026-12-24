@@ -1,0 +1,184 @@
+'use client'
+
+import React, { useState, useCallback } from 'react'
+import AuthScreen from './screens/AuthScreen'
+import HomeScreen from './screens/HomeScreen'
+import StartPowerScreen from './screens/StartPowerScreen'
+import EquipmentScreen from './screens/EquipmentScreen'
+import AccountScreen from './screens/AccountScreen'
+import DepositScreen from './screens/DepositScreen'
+import WalletScreen from './screens/WalletScreen'
+import WithdrawScreen from './screens/WithdrawScreen'
+import DepositHistoryScreen from './screens/DepositHistoryScreen'
+import WithdrawHistoryScreen from './screens/WithdrawHistoryScreen'
+import RecordScreen from './screens/RecordScreen'
+import AccountModals from './AccountModals'
+import BottomNav from './BottomNav'
+import Toast from './Toast'
+
+export default function AppClient({ initialUser, initialPlans = [], initialNotices = [] }) {
+  const [user, setUser] = useState(initialUser)
+  const [plans, setPlans] = useState(initialPlans)
+  const [notices, setNotices] = useState(initialNotices)
+  const [screen, setScreen] = useState('home')
+  const [modal, setModal] = useState(null)
+  const [toast, setToast] = useState(null)
+
+  const showToast = useCallback((message, type = 'success') => {
+    setToast({ message, type })
+    setTimeout(() => {
+      setToast((prev) => (prev?.message === message ? null : prev))
+    }, 3200)
+  }, [])
+
+  const refreshMe = useCallback(async () => {
+    const res = await fetch('/api/me', { cache: 'no-store' })
+    const data = await res.json()
+    setUser(data.user || null)
+    if (data.plans) setPlans(data.plans)
+    if (data.notices) setNotices(data.notices)
+  }, [])
+
+  async function handleLogout() {
+    await fetch('/api/auth/logout', { method: 'POST' })
+    setUser(null)
+    setScreen('home')
+    showToast('Logged out successfully.', 'success')
+  }
+
+  if (!user) {
+    return (
+      <>
+        <Toast toast={toast} onClose={() => setToast(null)} />
+        <AuthScreen initialMode="login" onSuccess={refreshMe} showToast={showToast} />
+      </>
+    )
+  }
+
+  const lang = user.language || 'English'
+  const showBottomNav = screen !== 'deposit'
+  const navActive =
+    screen === 'home'
+      ? 'home'
+      : screen === 'equipment'
+      ? 'equipment'
+      : screen === 'record'
+      ? 'record'
+      : screen === 'account' || screen === 'deposit-history' || screen === 'withdraw-history' || screen === 'wallet'
+      ? 'account'
+      : 'home'
+
+  const workColor = screen === 'withdraw' || screen === 'equipment' ? 'red' : 'blue'
+  const accountLabel = screen === 'deposit-history' ? 'myAccount' : 'account'
+
+  return (
+    <div className="flex-1 flex flex-col min-h-dvh relative">
+      <Toast toast={toast} onClose={() => setToast(null)} />
+
+      {screen === 'home' && (
+        <HomeScreen user={user} onNavigate={setScreen} onOpenModal={setModal} />
+      )}
+
+      {screen === 'power' && (
+        <StartPowerScreen
+          user={user}
+          plans={plans}
+          onBack={() => setScreen('home')}
+          onRefresh={refreshMe}
+          showToast={showToast}
+          onOpenSupport={() => setModal('support')}
+        />
+      )}
+
+      {screen === 'equipment' && (
+        <EquipmentScreen
+          user={user}
+          plans={plans}
+          onBack={() => setScreen('home')}
+          onRefresh={refreshMe}
+          showToast={showToast}
+        />
+      )}
+
+      {screen === 'account' && (
+        <AccountScreen
+          user={user}
+          onNavigate={setScreen}
+          onOpenModal={setModal}
+          onRefresh={refreshMe}
+          onLogout={handleLogout}
+          showToast={showToast}
+        />
+      )}
+
+      {screen === 'deposit' && (
+        <DepositScreen
+          user={user}
+          onBack={() => setScreen('home')}
+          onRefresh={refreshMe}
+          onSuccessHistory={() => setScreen('deposit-history')}
+          showToast={showToast}
+        />
+      )}
+
+      {screen === 'wallet' && (
+        <WalletScreen
+          user={user}
+          onBack={() => setScreen('account')}
+          onRefresh={refreshMe}
+          showToast={showToast}
+          onOpenSupport={() => setModal('support')}
+        />
+      )}
+
+      {screen === 'withdraw' && (
+        <WithdrawScreen
+          user={user}
+          onBack={() => setScreen('home')}
+          onNavigate={setScreen}
+          onRefresh={refreshMe}
+          onSuccessHistory={() => setScreen('withdraw-history')}
+          showToast={showToast}
+          onOpenSupport={() => setModal('support')}
+        />
+      )}
+
+      {screen === 'deposit-history' && (
+        <DepositHistoryScreen
+          onBack={() => setScreen('account')}
+          onOpenSupport={() => setModal('support')}
+        />
+      )}
+
+      {screen === 'withdraw-history' && (
+        <WithdrawHistoryScreen
+          onBack={() => setScreen('account')}
+          onOpenSupport={() => setModal('support')}
+        />
+      )}
+
+      {screen === 'record' && (
+        <RecordScreen onBack={() => setScreen('account')} />
+      )}
+
+      {showBottomNav && (
+        <BottomNav
+          active={navActive}
+          onNavigate={setScreen}
+          lang={lang}
+          workColor={workColor}
+          accountLabel={accountLabel}
+        />
+      )}
+
+      <AccountModals
+        modal={modal}
+        user={user}
+        notices={notices}
+        onClose={() => setModal(null)}
+        onRefresh={refreshMe}
+        showToast={showToast}
+      />
+    </div>
+  )
+}
