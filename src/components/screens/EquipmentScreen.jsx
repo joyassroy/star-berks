@@ -2,8 +2,10 @@
 
 import React, { useState } from 'react'
 import { ArrowLeft, CheckCircle2 } from 'lucide-react'
+import { t } from '@/lib/i18n'
 
 export default function EquipmentScreen({ user, plans = [], onBack, onRefresh, showToast }) {
+  const lang = user?.language || 'English'
   const [upgradingLevel, setUpgradingLevel] = useState(null)
 
   async function handleUpgrade(plan) {
@@ -41,7 +43,7 @@ export default function EquipmentScreen({ user, plans = [], onBack, onRefresh, s
           >
             <ArrowLeft className="w-6 h-6" strokeWidth={2.4} />
           </button>
-          <h1 className="text-[22px] font-bold tracking-tight">Equipment</h1>
+          <h1 className="text-[22px] font-bold tracking-tight">{t(lang, 'equipment')}</h1>
           <div className="w-8" />
         </div>
       </div>
@@ -71,14 +73,14 @@ export default function EquipmentScreen({ user, plans = [], onBack, onRefresh, s
               <div className="px-2.5 py-3 flex items-center justify-between gap-2 bg-white">
                 <div className="flex-1 grid grid-cols-3 divide-x divide-slate-300 text-center">
                   <div className="px-1">
-                    <div className="text-[11px] font-semibold text-[#1f2937] leading-tight">Income</div>
+                    <div className="text-[11px] font-semibold text-[#1f2937] leading-tight">{t(lang, 'income')}</div>
                     <div className="text-[13px] font-extrabold text-[#0b1b3a] mt-0.5">
                       TK{plan.daily_income}
                     </div>
                   </div>
                   <div className="px-1">
                     <div className="text-[11px] font-semibold text-[#1f2937] leading-tight whitespace-nowrap">
-                      Cash pledge
+                      {t(lang, 'cashPledge')}
                     </div>
                     <div className="text-[13px] font-extrabold text-[#0b1b3a] mt-0.5">
                       TK{plan.cash_pledge}
@@ -86,7 +88,7 @@ export default function EquipmentScreen({ user, plans = [], onBack, onRefresh, s
                   </div>
                   <div className="px-1">
                     <div className="text-[11px] font-semibold text-[#1f2937] leading-tight whitespace-nowrap">
-                      Upgrade Bonus
+                      {t(lang, 'upgradeBonus')}
                     </div>
                     <div className="text-[13px] font-extrabold text-[#0b1b3a] mt-0.5">
                       {plan.upgrade_bonus}
@@ -107,12 +109,12 @@ export default function EquipmentScreen({ user, plans = [], onBack, onRefresh, s
                   {isCurrentOrLower ? (
                     <>
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      Active
+                      {t(lang, 'active')}
                     </>
                   ) : upgradingLevel === plan.level ? (
                     '...'
                   ) : (
-                    'Upgrade'
+                    t(lang, 'upgrade')
                   )}
                 </button>
               </div>

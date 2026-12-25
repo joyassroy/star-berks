@@ -2,8 +2,10 @@
 
 import React, { useState } from 'react'
 import { ArrowLeft, LayoutGrid, CheckCircle2, Zap } from 'lucide-react'
+import { t } from '@/lib/i18n'
 
 export default function StartPowerScreen({ user, plans, settings = {}, onBack, onRefresh, showToast, onOpenSupport }) {
+  const lang = user?.language || 'English'
   const [loading, setLoading] = useState(false)
 
   const todayStr = new Date().toISOString().slice(0, 10)
@@ -43,7 +45,7 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
           >
             <ArrowLeft className="w-6 h-6" strokeWidth={2.4} />
           </button>
-          <h1 className="text-[20px] font-bold tracking-tight">Start power</h1>
+          <h1 className="text-[20px] font-bold tracking-tight">{t(lang, 'startPower')}</h1>
           <div className="w-8" />
         </div>
       </div>
@@ -67,7 +69,7 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
               <div className="w-8 h-8 rounded-lg bg-[#eff6ff] flex items-center justify-center">
                 <LayoutGrid className="w-5 h-5 text-[#0b69ff]" fill="#10b948" stroke="#0b69ff" strokeWidth={1.8} />
               </div>
-              <span className="text-[17px] font-bold text-[#0e4494]">Start power</span>
+              <span className="text-[17px] font-bold text-[#0e4494]">{t(lang, 'startPower')}</span>
             </div>
             <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#e8f4ff] text-[#0b69ff]">
               VIP{user?.vip_level || 0} · +৳{estimatedReward.toFixed(2)}/day
@@ -86,12 +88,12 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
               {completedToday ? (
                 <>
                   <CheckCircle2 className="w-5 h-5" />
-                  Completed Today
+                  {t(lang, 'completedToday')}
                 </>
               ) : (
                 <>
                   <Zap className="w-5 h-5 fill-white" />
-                  {loading ? 'Starting...' : 'Start power'}
+                  {loading ? '...' : t(lang, 'startPower')}
                 </>
               )}
             </button>

@@ -2,9 +2,9 @@
 
 import React, { useEffect, useState } from 'react'
 import { ChevronLeft, Users, ShieldCheck, Coins, BadgeDollarSign, ChevronRight } from 'lucide-react'
-import { formatBDT } from '@/lib/i18n'
+import { formatBDT, t } from '@/lib/i18n'
 
-export default function TeamScreen({ onBack }) {
+export default function TeamScreen({ lang = 'English', onBack }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [expanded, setExpanded] = useState({ 1: false, 2: false, 3: false })
@@ -30,17 +30,17 @@ export default function TeamScreen({ onBack }) {
         >
           <ChevronLeft className="w-7 h-7" strokeWidth={2.5} />
         </button>
-        <h1 className="text-[21px] font-extrabold tracking-tight">My Team</h1>
+        <h1 className="text-[21px] font-extrabold tracking-tight">{t(lang, 'myTeam')}</h1>
         <div className="w-9" />
       </div>
 
       <div className="p-3 space-y-3.5">
         {/* 4 Blue KPI Summary Cards */}
         <div className="grid grid-cols-4 gap-2">
-          <KpiCard icon={Users} value={stats.totalAccounts} label="Total Accounts" />
-          <KpiCard icon={ShieldCheck} value={stats.deposited} label="Deposited" />
-          <KpiCard icon={Coins} value={`৳${Number(stats.totalDeposit || 0).toLocaleString()}`} label="Total Deposit" />
-          <KpiCard icon={BadgeDollarSign} value={`৳${formatBDT(stats.totalEarning)}`} label="Total Earning" />
+          <KpiCard icon={Users} value={stats.totalAccounts} label={t(lang, 'totalAccounts')} />
+          <KpiCard icon={ShieldCheck} value={stats.deposited} label={t(lang, 'deposited')} />
+          <KpiCard icon={Coins} value={`৳${Number(stats.totalDeposit || 0).toLocaleString()}`} label={t(lang, 'totalDeposit')} />
+          <KpiCard icon={BadgeDollarSign} value={`৳${formatBDT(stats.totalEarning)}`} label={t(lang, 'totalEarning')} />
         </div>
 
         {/* Commission Summary Strip */}

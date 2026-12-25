@@ -19,7 +19,7 @@ import {
   Globe,
 } from 'lucide-react'
 import { BrandLogo } from '@/components/BrandAssets'
-import { formatBDT } from '@/lib/i18n'
+import { formatBDT, t } from '@/lib/i18n'
 
 const CATEGORIES = [
   {
@@ -79,6 +79,7 @@ const CATEGORIES = [
 ]
 
 export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModal }) {
+  const lang = user?.language || 'English'
   const [hideBalance, setHideBalance] = useState(false)
   const heroImg = settings.img_home_hero || '/images/hero-edp-dark.jpg'
 
@@ -148,7 +149,7 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
               onClick={() => onNavigate('power')}
               className="h-[36px] px-5 rounded-full bg-gradient-to-r from-[#0070ff] to-[#00d4ff] text-white font-bold text-[13px] flex items-center gap-1.5 shadow-[0_6px_18px_rgba(0,180,255,0.4)] active:scale-95 transition-transform cursor-pointer"
             >
-              Get Started Now
+              {t(lang, 'getStartedNow')}
               <ChevronRight className="w-4 h-4" strokeWidth={2.8} />
             </button>
 
@@ -176,7 +177,7 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
             <div className="flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2 text-[12px] font-medium text-sky-100/90">
-                  <span>Total Balance</span>
+                  <span>{t(lang, 'totalBalance')}</span>
                   <button
                     type="button"
                     onClick={() => setHideBalance((v) => !v)}
@@ -192,7 +193,7 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
               </div>
 
               <div className="mt-3 pt-2 border-t border-white/10">
-                <div className="text-[11px] text-sky-100/80 font-medium">Wallet Balance</div>
+                <div className="text-[11px] text-sky-100/80 font-medium">{t(lang, 'walletBalance')}</div>
                 <div className="text-[13.5px] font-extrabold mt-0.5">
                   {hideBalance ? '৳••••••' : `৳${formatBDT(user?.balance)}`}
                 </div>
@@ -204,7 +205,7 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
               <div className="flex items-start justify-between gap-1">
                 <div>
                   <div className="text-[11.5px] font-medium text-sky-100/90 whitespace-nowrap">
-                    Today&apos;s Income
+                    {t(lang, 'todayIncome')}
                   </div>
                   <div className="text-[16px] font-extrabold text-[#22e56b] mt-0.5">
                     {hideBalance ? '+৳•••' : `+৳${formatBDT(user?.today_income)}`}
@@ -250,7 +251,7 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
             <div className="w-9 h-9 rounded-xl bg-[#0066ff] text-white flex items-center justify-center shadow-sm">
               <Wallet className="w-5 h-5" />
             </div>
-            <span className="text-[12px] font-bold text-[#0e1c47]">Recharge</span>
+            <span className="text-[12px] font-bold text-[#0e1c47]">{t(lang, 'recharge')}</span>
           </button>
 
           <button
@@ -261,7 +262,7 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
             <div className="w-9 h-9 rounded-xl bg-[#0066ff] text-white flex items-center justify-center shadow-sm">
               <ArrowUp className="w-5 h-5" strokeWidth={2.8} />
             </div>
-            <span className="text-[12px] font-bold text-[#0e1c47]">Withdraw</span>
+            <span className="text-[12px] font-bold text-[#0e1c47]">{t(lang, 'withdraw')}</span>
           </button>
 
           <button
@@ -272,7 +273,7 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
             <div className="w-9 h-9 rounded-xl bg-[#e9fbf0] text-[#00b050] flex items-center justify-center">
               <Share2 className="w-5 h-5" strokeWidth={2.5} />
             </div>
-            <span className="text-[12px] font-bold text-[#0e1c47]">Share</span>
+            <span className="text-[12px] font-bold text-[#0e1c47]">{t(lang, 'share')}</span>
           </button>
 
           <button
@@ -283,7 +284,7 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
             <div className="w-9 h-9 rounded-full bg-[#0070ff] text-white flex items-center justify-center shadow-sm">
               <HelpCircle className="w-5 h-5" strokeWidth={2.4} />
             </div>
-            <span className="text-[12px] font-bold text-[#0e1c47]">F &amp; Q</span>
+            <span className="text-[12px] font-bold text-[#0e1c47]">{t(lang, 'faq')}</span>
           </button>
         </div>
       </div>
@@ -292,11 +293,11 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
       <div className="px-3 mt-3">
         <div className="w-full bg-[#eaf2ff] border border-[#d6e6ff] rounded-2xl px-4 py-3 text-center shadow-sm overflow-hidden">
           <div className="text-[14px] font-extrabold text-[#0055dd] leading-tight">
-            Welcome to EDP Hydropower
+            {t(lang, 'welcomeTitle')}
           </div>
           <div className="overflow-hidden w-full mt-1">
             <div className="text-[12px] font-semibold text-[#0f172a] leading-tight animate-edp-marquee">
-              Invest in clean energy and earn together.
+              {t(lang, 'welcomeMarquee')}
             </div>
           </div>
         </div>
@@ -314,12 +315,10 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
 
           <div className="relative z-10 max-w-[58%]">
             <div className="text-[15px] font-extrabold leading-[1.2] tracking-wide uppercase">
-              JOIN US AND
-              <br />
-              MAKE A DIFFERENCE!
+              {t(lang, 'joinUsTitle')}
             </div>
             <div className="text-[11px] text-sky-100/85 mt-1.5 leading-snug">
-              Invest in clean energy and earn together.
+              {t(lang, 'joinUsSub')}
             </div>
           </div>
 

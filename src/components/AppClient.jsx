@@ -183,11 +183,11 @@ export default function AppClient({
       )}
 
       {screen === 'team' && (
-        <TeamScreen onBack={() => setScreen('account')} />
+        <TeamScreen lang={lang} onBack={() => setScreen('account')} />
       )}
 
       {screen === 'faq' && (
-        <FaqScreen faqs={faqs} onBack={() => setScreen('home')} />
+        <FaqScreen lang={lang} faqs={faqs} onBack={() => setScreen('home')} />
       )}
 
       <SupportFloatButton onClick={() => setModal('support')} />

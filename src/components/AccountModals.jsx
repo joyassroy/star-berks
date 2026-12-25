@@ -296,7 +296,7 @@ function LanguagePicker({ current, onRefresh, showToast, onClose }) {
 
   return (
     <div className="space-y-2.5">
-      {['English', 'বাংলা'].map((lang) => (
+      {['English', 'বাংলা', 'Português'].map((lang) => (
         <button
           key={lang}
           type="button"

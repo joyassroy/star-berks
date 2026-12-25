@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react'
 import { ChevronLeft, HelpCircle, ChevronDown } from 'lucide-react'
+import { t } from '@/lib/i18n'
 
-export default function FaqScreen({ faqs = [], onBack }) {
+export default function FaqScreen({ lang = 'English', faqs = [], onBack }) {
   const [openId, setOpenId] = useState(faqs[0]?.id || null)
 
   return (
@@ -18,7 +19,7 @@ export default function FaqScreen({ faqs = [], onBack }) {
         >
           <ChevronLeft className="w-7 h-7" strokeWidth={2.5} />
         </button>
-        <h1 className="text-[20px] font-extrabold tracking-tight">F &amp; Q</h1>
+        <h1 className="text-[20px] font-extrabold tracking-tight">{t(lang, 'faq')}</h1>
         <div className="w-9" />
       </div>
 
@@ -29,9 +30,9 @@ export default function FaqScreen({ faqs = [], onBack }) {
             <HelpCircle className="w-6 h-6" strokeWidth={2.3} />
           </div>
           <div>
-            <div className="text-[15px] font-extrabold text-[#0b1b3a]">Frequently Asked Questions</div>
+            <div className="text-[15px] font-extrabold text-[#0b1b3a]">{t(lang, 'faqTitle')}</div>
             <div className="text-[12px] text-slate-500 mt-0.5">
-              Tap any question below to view the answer.
+              {t(lang, 'faqSub')}
             </div>
           </div>
         </div>
