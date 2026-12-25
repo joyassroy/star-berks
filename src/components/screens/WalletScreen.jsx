@@ -1,14 +1,40 @@
 'use client'
 
-import React, { useState } from 'react'
-import { ChevronLeft, ChevronRight, Wallet, User, Plus, Lock, ShieldCheck } from 'lucide-react'
+import React, { useState, useRef, useEffect } from 'react'
+import { ChevronLeft, ChevronRight, ChevronDown, Wallet, User, Plus, Lock, ShieldCheck, Check } from 'lucide-react'
+import { NagadIcon, BkashIcon, UsdtIcon } from '@/components/BrandAssets'
 
-const WALLET_OPTIONS = ['Nagad', 'bKash', 'USDT (TRC-20)', 'USDT (BEP-20)']
+const WALLET_OPTIONS = [
+  { value: 'Nagad', label: 'Nagad' },
+  { value: 'bKash', label: 'bKash' },
+  { value: 'USDT (TRC-20)', label: 'USDT (TRC-20)' },
+  { value: 'USDT (BEP-20)', label: 'USDT (BEP-20)' },
+]
+
+function WalletLogo({ type, size = 24 }) {
+  const low = String(type || '').toLowerCase()
+  if (low.includes('nagad')) return <NagadIcon size={size} />
+  if (low.includes('bkash')) return <BkashIcon size={size} />
+  if (low.includes('usdt')) return <UsdtIcon size={size} variant="emerald" />
+  return <Wallet className="w-5 h-5 text-[#ef1427] shrink-0" />
+}
 
 export default function WalletScreen({ user, onBack, onRefresh, showToast, onOpenSupport }) {
   const [walletType, setWalletType] = useState(user?.boundWallet?.walletType || '')
   const [accountAddress, setAccountAddress] = useState(user?.boundWallet?.accountAddress || '')
+  const [dropdownOpen, setDropdownOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const dropdownRef = useRef(null)
+
+  useEffect(() => {
+    function handleOutside(e) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setDropdownOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [])
 
   const isBound = Boolean(user?.boundWallet)
 
@@ -97,20 +123,47 @@ export default function WalletScreen({ user, onBack, onRefresh, showToast, onOpe
             </div>
           ) : (
             <>
-              <div className="flex items-center gap-2.5 h-[48px] px-3.5 rounded-xl border border-slate-200 bg-white">
-                <Wallet className="w-5 h-5 text-[#ef1427] shrink-0" />
-                <select
-                  value={walletType}
-                  onChange={(e) => setWalletType(e.target.value)}
-                  className="flex-1 bg-transparent outline-none text-[14px] font-medium text-[#0e1c47]"
+              <div ref={dropdownRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setDropdownOpen((o) => !o)}
+                  className="w-full flex items-center justify-between gap-2.5 h-[48px] px-3.5 rounded-xl border border-slate-200 bg-white cursor-pointer hover:border-[#ef1427]/60 transition-colors"
                 >
-                  <option value="">Select E-Wallet</option>
-                  {WALLET_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <WalletLogo type={walletType} size={24} />
+                    <span className={`text-[14px] font-medium truncate ${walletType ? 'text-[#0e1c47]' : 'text-slate-400'}`}>
+                      {walletType || 'Select E-Wallet'}
+                    </span>
+                  </span>
+                  <ChevronDown className={`w-4.5 h-4.5 text-[#ef1427] shrink-0 transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {dropdownOpen && (
+                  <div className="absolute left-0 right-0 top-[54px] z-30 bg-white border border-slate-200 rounded-xl shadow-[0_12px_30px_rgba(0,0,0,0.12)] overflow-hidden py-1">
+                    {WALLET_OPTIONS.map((opt) => {
+                      const active = walletType === opt.value
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            setWalletType(opt.value)
+                            setDropdownOpen(false)
+                          }}
+                          className={`w-full px-3.5 py-2.5 flex items-center justify-between text-left text-[14px] font-semibold transition-colors cursor-pointer ${
+                            active ? 'bg-[#fff2f3] text-[#ef1427]' : 'text-[#0e1c47] hover:bg-slate-50'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <WalletLogo type={opt.value} size={26} />
+                            <span>{opt.label}</span>
+                          </span>
+                          {active && <Check className="w-4 h-4 text-[#ef1427]" strokeWidth={2.6} />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-2.5 h-[48px] px-3.5 rounded-xl border border-slate-200 bg-white">
