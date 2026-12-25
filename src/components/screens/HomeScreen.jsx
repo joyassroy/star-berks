@@ -84,20 +84,20 @@ export default function HomeScreen({ user, onNavigate, onOpenModal }) {
       {/* Hero Banner */}
       <div className="relative h-[222px] w-full overflow-hidden">
         <img
-          src="/images/hero-home.jpg"
-          alt="JEXO Green Energy"
+          src="/images/hero-edp-auth.jpg"
+          alt="EDP Hydropower"
           className="w-full h-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-[#f3f7ff]/80" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#042f92]/30 via-transparent to-[#f3f7ff]/85" />
 
-        {/* Logo + JEXO brand */}
+        {/* Logo + EDP Hydropower brand */}
         <div className="absolute top-6 left-4 right-4 flex items-center gap-3">
-          <BrandLogo size={72} />
+          <BrandLogo size={68} />
           <div className="h-11 w-[2px] bg-white/85 rounded-full" />
-          <div className="text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)]">
-            <div className="text-[28px] font-extrabold leading-none tracking-wide">JEXO</div>
-            <div className="text-[13px] font-semibold mt-1 italic tracking-tight">
-              Green Energy, Better Future
+          <div className="text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.4)] min-w-0">
+            <div className="text-[22px] font-extrabold leading-tight tracking-tight">EDP Hydropower</div>
+            <div className="text-[12px] font-semibold mt-0.5 italic tracking-tight">
+              Powering Life, Enriching Future
             </div>
           </div>
         </div>

@@ -103,7 +103,7 @@ export default function AdminPanelClient({ initialAdmin }) {
             <Shield className="w-4 h-4 text-white" />
           </div>
           <div className="min-w-0">
-            <div className="text-[14px] font-extrabold leading-tight truncate">JEXO Control Panel</div>
+            <div className="text-[14px] font-extrabold leading-tight truncate">EDP Hydropower Admin</div>
             <div className="text-[11px] text-slate-400">Admin: {admin.username}</div>
           </div>
         </div>

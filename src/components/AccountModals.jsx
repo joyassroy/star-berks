@@ -72,7 +72,7 @@ function modalTitle(m) {
     language: 'Select Language',
     notice: 'Notices & Announcements',
     support: 'Customer Service',
-    about: 'About JEXO',
+    about: 'About EDP Hydropower',
     faq: 'Frequently Asked Questions',
   }
   return map[m] || ''
@@ -381,12 +381,12 @@ function AboutContent() {
     <div className="space-y-2.5 text-sm text-slate-600 leading-relaxed">
       <div className="flex items-center gap-2 text-[#0b69ff] font-bold">
         <Info className="w-5 h-5" />
-        JEXO - Green Energy, Better Future
+        EDP Hydropower - Powering Life, Enriching Future
       </div>
       <p>
-        JEXO focuses on clean renewable energy solutions including solar power, wind turbines, hydroelectric dams, and sustainable power infrastructure.
+        EDP Hydropower focuses on clean renewable energy solutions including hydroelectric dams, solar power, wind turbines, and sustainable power infrastructure.
       </p>
-      <p className="text-xs text-slate-500">Version 2.4.0 · Powered by Next.js &amp; SQLite</p>
+      <p className="text-xs text-slate-500">Version 2.4.0 · Powered by Next.js &amp; MongoDB</p>
     </div>
   )
 }

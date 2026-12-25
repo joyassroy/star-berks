@@ -1,8 +1,8 @@
 import './globals.css'
 
 export const metadata = {
-  title: 'JEXO - Green Energy, Better Future',
-  description: 'JEXO Green Energy mobile-first platform built with Next.js and SQLite.',
+  title: 'EDP Hydropower - Powering Life, Enriching Future',
+  description: 'EDP Hydropower mobile-first platform built with Next.js and MongoDB.',
 }
 
 export const viewport = {

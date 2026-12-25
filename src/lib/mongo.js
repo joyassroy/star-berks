@@ -128,7 +128,7 @@ async function seedMongo(db) {
     await db.collection('notices').insertMany([
       {
         id: 1,
-        title: 'Welcome to JEXO Green Energy',
+        title: 'Welcome to EDP Hydropower',
         body: 'Activate your daily Start Power session every day to earn green energy rewards. Upgrade to VIP Equipment to unlock higher daily income and upgrade bonuses.',
         created_at: '2026-12-20 10:00:00',
       },

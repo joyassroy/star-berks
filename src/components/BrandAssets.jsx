@@ -6,20 +6,38 @@ export function BrandLogo({ size = 64, className = '' }) {
   return (
     <div
       style={{ width: size, height: size }}
-      className={`rounded-full bg-white flex items-center justify-center shadow-md p-[3px] shrink-0 ${className}`}
+      className={`rounded-full bg-white flex items-center justify-center shadow-[0_6px_18px_rgba(0,115,255,0.35)] p-[3px] shrink-0 ${className}`}
     >
-      <svg viewBox="0 0 100 100" className="w-full h-full" aria-label="Brand emblem">
-        <circle cx="50" cy="50" r="48" fill="#00704A" />
-        <circle cx="50" cy="50" r="43" fill="none" stroke="#ffffff" strokeWidth="1.8" strokeDasharray="3 3" opacity="0.45" />
-        <path d="M50 13 l2.4 5.2 5.7.6-4.2 3.8 1.2 5.6L50 25.3l-5.1 2.9 1.2-5.6-4.2-3.8 5.7-.6z" fill="#ffffff" />
+      <svg viewBox="0 0 100 100" className="w-full h-full" aria-label="EDP Hydropower emblem">
+        <defs>
+          <linearGradient id="edpCircleGrad" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#00d2ff" />
+            <stop offset="48%" stopColor="#0082ff" />
+            <stop offset="100%" stopColor="#0044ff" />
+          </linearGradient>
+        </defs>
+        <circle cx="50" cy="50" r="48" fill="url(#edpCircleGrad)" />
+        {/* Water drop outline */}
         <path
-          d="M50 30c-9 0-16 7-16 17 0 6 3 11 7 14-6 1-12-2-15-8 1 11 8 20 18 23l-3-7c2 1 5 2 9 2s7-1 9-2l-3 7c10-3 17-12 18-23-3 6-9 9-15 8 4-3 7-8 7-14 0-10-7-17-16-17z"
+          d="M50 15C50 15 24 44.5 24 61.5C24 76.2 35.6 87 50 87C64.4 87 76 76.2 76 61.5C76 44.5 50 15 50 15Z"
+          fill="#0066ff"
+          stroke="#ffffff"
+          strokeWidth="3.5"
+          strokeLinejoin="round"
+        />
+        {/* Subtle inner cyan highlight */}
+        <path
+          d="M50 21C50 21 29.5 46.5 29.5 60.5C29.5 72.1 38.7 81 50 81C61.3 81 70.5 72.1 70.5 60.5C70.5 46.5 50 21 50 21Z"
+          fill="none"
+          stroke="#6ce5ff"
+          strokeWidth="1.8"
+          opacity="0.7"
+        />
+        {/* White lightning bolt */}
+        <path
+          d="M55 34L36 60H49.5L44.5 79L65 51H51L55 34Z"
           fill="#ffffff"
         />
-        <circle cx="50" cy="46" r="6.5" fill="#00704A" />
-        <path d="M46.5 46.5c1.2 2.2 5.8 2.2 7 0" fill="none" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" />
-        <path d="M35 76c4.5 3.5 9.5 5 15 5s10.5-1.5 15-5" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M30 81c6 5 13 7 20 7s14-2 20-7" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.9" />
       </svg>
     </div>
   )
