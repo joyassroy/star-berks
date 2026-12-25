@@ -704,7 +704,7 @@ function ImagesTab({ settings, plans, onRefresh, showToast }) {
   const siteImages = [
     { key: 'img_login_hero', label: 'Login Hero Banner', fallback: '/images/hero-edp-auth.jpg' },
     { key: 'img_register_hero', label: 'Register Hero Banner', fallback: '/images/hero-edp-register.jpg' },
-    { key: 'img_home_hero', label: 'Home Hero Banner', fallback: '/images/hero-edp-auth.jpg' },
+    { key: 'img_home_hero', label: 'Home Hero Banner', fallback: '/images/hero-edp-dark.jpg' },
     { key: 'img_start_power', label: 'Start Power Banner', fallback: '/images/start-power.jpg' },
     { key: 'img_account_bg', label: 'Account Page Banner', fallback: '/images/account-bg.jpg' },
     { key: 'img_cat_solar', label: 'Category: Solar Energy', fallback: '/images/cat-solar.jpg' },

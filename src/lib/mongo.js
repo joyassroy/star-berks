@@ -16,7 +16,7 @@ const DEFAULT_SETTINGS = [
   // Dynamic website images (editable from Admin Panel via Cloudinary)
   { key: 'img_login_hero', value: '/images/hero-edp-auth.jpg' },
   { key: 'img_register_hero', value: '/images/hero-edp-register.jpg' },
-  { key: 'img_home_hero', value: '/images/hero-edp-auth.jpg' },
+  { key: 'img_home_hero', value: '/images/hero-edp-dark.jpg' },
   { key: 'img_start_power', value: '/images/start-power.jpg' },
   { key: 'img_account_bg', value: '/images/account-bg.jpg' },
   { key: 'img_cat_solar', value: '/images/cat-solar.jpg' },
