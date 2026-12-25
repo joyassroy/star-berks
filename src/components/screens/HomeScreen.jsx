@@ -293,7 +293,7 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
         </div>
       </div>
 
-      {/* Notice Banner Card */}
+      {/* Welcome Banner Card */}
       <div className="px-3 mt-3">
         <button
           type="button"
@@ -305,7 +305,7 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-[13.5px] font-extrabold text-[#0055dd] leading-tight">
-              EdpHydropower – Notice!
+              Welcome to EDP Hydropower
             </div>
             <div className="text-[11.5px] font-semibold text-[#0f172a] leading-tight mt-0.5 truncate">
               Invest in clean energy and earn together.
