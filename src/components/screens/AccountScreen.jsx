@@ -286,7 +286,7 @@ export default function AccountScreen({
 
           <button
             type="button"
-            onClick={() => onOpenModal('about')}
+            onClick={() => onNavigate('about')}
             className="flex flex-col items-center gap-1.5 px-1 cursor-pointer active:scale-95 transition-transform"
           >
             <div className="w-7 h-7 rounded-full bg-[#0b69ff] text-white flex items-center justify-center">

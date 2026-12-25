@@ -14,6 +14,7 @@ import WithdrawHistoryScreen from './screens/WithdrawHistoryScreen'
 import RecordScreen from './screens/RecordScreen'
 import TeamScreen from './screens/TeamScreen'
 import FaqScreen from './screens/FaqScreen'
+import AboutScreen from './screens/AboutScreen'
 import AccountModals from './AccountModals'
 import BottomNav from './BottomNav'
 import Toast from './Toast'
@@ -188,6 +189,10 @@ export default function AppClient({
 
       {screen === 'faq' && (
         <FaqScreen lang={lang} faqs={faqs} onBack={() => setScreen('home')} />
+      )}
+
+      {screen === 'about' && (
+        <AboutScreen lang={lang} settings={settings} onBack={() => setScreen('account')} />
       )}
 
       <SupportFloatButton onClick={() => setModal('support')} />
