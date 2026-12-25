@@ -18,7 +18,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Invalid admin credentials.' }, { status: 401 })
     }
 
-    const token = createAdminSession(admin.id)
+    const token = createAdminSession(admin.id, admin.username)
     const res = NextResponse.json({ ok: true, admin: { id: admin.id, username: admin.username } })
     res.cookies.set(ADMIN_SESSION_COOKIE, token, {
       httpOnly: true,

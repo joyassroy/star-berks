@@ -1,43 +1,69 @@
 import crypto from 'node:crypto'
 import { cookies } from 'next/headers'
-import { getDb, formatTimestamp, maskAddress } from './db'
+import { getDb, maskAddress } from './db'
 
 export const SESSION_COOKIE = 'jexo_session'
 
-export function createSession(userId) {
-  const db = getDb()
-  const token = crypto.randomBytes(32).toString('hex')
-  db.prepare('INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)').run(
-    token,
-    userId,
-    formatTimestamp()
-  )
-  return token
+function getSecret() {
+  return process.env.SESSION_SECRET || 'jexo-green-energy-user-hmac-secret-v1'
 }
 
-export function deleteSession(token) {
-  if (!token) return
-  const db = getDb()
-  db.prepare('DELETE FROM sessions WHERE token = ?').run(token)
+function signPayload(payloadBase64) {
+  return crypto.createHmac('sha256', getSecret()).update(payloadBase64).digest('base64url')
+}
+
+export function createSession(userId) {
+  const payload = {
+    id: Number(userId),
+    exp: Date.now() + 1000 * 60 * 60 * 24 * 30,
+  }
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url')
+  const sig = signPayload(encoded)
+  return `${encoded}.${sig}`
+}
+
+export function deleteSession() {
+  // Stateless signed cookie: cleared via res.cookies.delete()
+}
+
+function verifyUserToken(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return null
+  const [encoded, sig] = token.split('.')
+  if (!encoded || !sig) return null
+
+  const expected = signPayload(encoded)
+  const sigBuf = Buffer.from(sig, 'utf8')
+  const expBuf = Buffer.from(expected, 'utf8')
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null
+  }
+
+  try {
+    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'))
+    if (!payload?.id || !payload?.exp || Date.now() > payload.exp) return null
+    return payload
+  } catch {
+    return null
+  }
 }
 
 export async function getSessionUser() {
   const cookieStore = await cookies()
   const token = cookieStore.get(SESSION_COOKIE)?.value
-  if (!token) return null
+  const payload = verifyUserToken(token)
+  if (!payload) return null
 
   const db = getDb()
   const row = db
     .prepare(
-      `SELECT u.id, u.uid, u.name, u.phone, u.vip_level, u.balance, u.recharge_total,
-              u.total_income, u.today_income, u.refer_code, u.referred_by,
-              u.language, u.avatar, u.last_power_at, u.created_at,
-              (CASE WHEN u.withdraw_password_hash IS NOT NULL THEN 1 ELSE 0 END) AS has_withdraw_password
-       FROM sessions s
-       JOIN users u ON u.id = s.user_id
-       WHERE s.token = ?`
+      `SELECT id, uid, name, phone, vip_level, balance, recharge_total,
+              total_income, today_income, refer_code, referred_by,
+              language, avatar, last_power_at, created_at,
+              (CASE WHEN withdraw_password_hash IS NOT NULL THEN 1 ELSE 0 END) AS has_withdraw_password
+       FROM users
+       WHERE id = ?`
     )
-    .get(token)
+    .get(payload.id)
 
   if (!row) return null
 

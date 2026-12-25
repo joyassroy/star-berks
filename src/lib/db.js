@@ -1032,6 +1032,7 @@ export function getSiteConfig(db) {
 }
 
 export function getDb() {
+  if (globalThis.__jexoDb) return globalThis.__jexoDb
   if (dbInstance) return dbInstance
 
   const DatabaseSync = tryLoadNodeSqlite()
@@ -1044,6 +1045,7 @@ export function getDb() {
       initSchema(db)
       seedDatabase(db)
       dbInstance = db
+      globalThis.__jexoDb = db
       return db
     } catch (err) {
       console.warn('SQLite init failed, switching to fallback store:', err?.message)
@@ -1051,5 +1053,6 @@ export function getDb() {
   }
 
   dbInstance = createJsonFallbackDb()
+  globalThis.__jexoDb = dbInstance
   return dbInstance
 }
