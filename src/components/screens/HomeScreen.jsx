@@ -292,14 +292,16 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
         </div>
       </div>
 
-      {/* Welcome Banner (static text only) */}
+      {/* Welcome Banner (static title + right-to-left sliding text) */}
       <div className="px-3 mt-3">
-        <div className="w-full bg-[#eaf2ff] border border-[#d6e6ff] rounded-2xl px-4 py-3 text-center shadow-sm">
+        <div className="w-full bg-[#eaf2ff] border border-[#d6e6ff] rounded-2xl px-4 py-3 text-center shadow-sm overflow-hidden">
           <div className="text-[14px] font-extrabold text-[#0055dd] leading-tight">
             Welcome to EDP Hydropower
           </div>
-          <div className="text-[12px] font-semibold text-[#0f172a] leading-tight mt-0.5">
-            Invest in clean energy and earn together.
+          <div className="overflow-hidden w-full mt-1">
+            <div className="text-[12px] font-semibold text-[#0f172a] leading-tight animate-edp-marquee">
+              Invest in clean energy and earn together.
+            </div>
           </div>
         </div>
       </div>

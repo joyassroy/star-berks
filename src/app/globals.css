@@ -90,3 +90,19 @@ html, body {
 .safe-bottom {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
+
+@keyframes edpMarquee {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.animate-edp-marquee {
+  display: inline-block;
+  white-space: nowrap;
+  will-change: transform;
+  animation: edpMarquee 10s linear infinite;
+}
