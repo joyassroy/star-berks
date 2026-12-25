@@ -91,10 +91,19 @@ export default function DepositScreen({
   const numericUsd = Number(usdAmount || 0)
   const convertedBdt = Math.round(numericUsd * rate)
 
+  // Auto-select first active account that has not reached its max_limit (for bKash / Nagad auto-rotation)
   const activeAccounts = paymentMethods.filter(
     (p) => String(p.method).toLowerCase() === method.toLowerCase()
   )
-  const currentAccount = activeAccounts[selectedAccIndex] || activeAccounts[0] || {
+  const availableAccount =
+    activeAccounts.find(
+      (p) =>
+        !p.max_limit ||
+        Number(p.max_limit) <= 0 ||
+        Number(p.used_amount || 0) < Number(p.max_limit)
+    ) || activeAccounts[0]
+
+  const currentAccount = availableAccount || {
     label: `${method} Official`,
     account_value: isUsdt ? 'TX9aJexoGreenEnergyTRC20Wallet8899' : '01700-112233',
     channel: isUsdt ? 'TRC20' : 'sendmoney',
@@ -311,42 +320,57 @@ export default function DepositScreen({
               </div>
             </div>
 
-            {/* Multiple account selector pills if admin added 2-4 accounts */}
-            {activeAccounts.length > 1 && (
-              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                {activeAccounts.map((acc, idx) => (
-                  <button
+            {/* USDT: Show ALL wallet addresses stacked vertically | bKash/Nagad: Single auto-switched number */}
+            {isUsdt ? (
+              <div className="space-y-2.5">
+                {(activeAccounts.length > 0 ? activeAccounts : [currentAccount]).map((acc, idx) => (
+                  <div
                     key={acc.id || idx}
-                    type="button"
-                    onClick={() => setSelectedAccIndex(idx)}
-                    className={`px-3 py-1 rounded-full text-[11px] font-bold shrink-0 border transition-colors cursor-pointer ${
-                      selectedAccIndex === idx
-                        ? 'bg-[#0066ff] text-white border-[#0066ff]'
-                        : 'bg-slate-50 text-slate-600 border-slate-200'
-                    }`}
+                    className="rounded-xl border border-[#d6e6ff] bg-[#f8fbff] p-2.5 space-y-1.5"
                   >
-                    {acc.label} ({acc.channel})
-                  </button>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] font-extrabold text-[#0055dd]">
+                        {acc.label}
+                      </span>
+                      <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[#e6f2ff] text-[#0066ff]">
+                        {acc.channel}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 bg-white border border-slate-200 rounded-lg px-3 h-[42px] flex items-center min-w-0">
+                        <span className="text-[12.5px] font-extrabold text-[#0b1b3a] font-mono break-all leading-tight select-all">
+                          {acc.account_value}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyAddress(acc.account_value)}
+                        className="w-[42px] h-[42px] rounded-lg bg-[#e9fbf0] border border-[#bbf7d0] text-[#059669] flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
+                        aria-label={`Copy ${acc.label}`}
+                      >
+                        <Copy className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
                 ))}
               </div>
-            )}
-
-            {/* Account value + Copy button */}
-            <div className="flex items-center gap-2">
-              <div className="flex-1 bg-[#f1f5f9] border border-slate-200 rounded-xl px-3.5 h-[48px] flex items-center min-w-0">
-                <span className="text-[14px] font-extrabold text-[#0b1b3a] font-mono truncate select-all">
-                  {currentAccount.account_value}
-                </span>
+            ) : (
+              <div className="flex items-center gap-2">
+                <div className="flex-1 bg-[#f1f5f9] border border-slate-200 rounded-xl px-3.5 h-[48px] flex items-center min-w-0">
+                  <span className="text-[15px] font-extrabold text-[#0b1b3a] font-mono truncate select-all">
+                    {currentAccount.account_value}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopyAddress(currentAccount.account_value)}
+                  className="w-[48px] h-[48px] rounded-xl bg-[#e9fbf0] border border-[#bbf7d0] text-[#059669] flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
+                  aria-label="Copy address"
+                >
+                  {copied ? <Check className="w-5 h-5" strokeWidth={2.6} /> : <Copy className="w-5 h-5" />}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => handleCopyAddress(currentAccount.account_value)}
-                className="w-[48px] h-[48px] rounded-xl bg-[#e9fbf0] border border-[#bbf7d0] text-[#059669] flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
-                aria-label="Copy address"
-              >
-                {copied ? <Check className="w-5 h-5" strokeWidth={2.6} /> : <Copy className="w-5 h-5" />}
-              </button>
-            </div>
+            )}
           </div>
 
           {/* 4-Step Visual Instructions */}

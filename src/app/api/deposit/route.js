@@ -29,7 +29,7 @@ export async function POST(req) {
     }
 
     const db = await getMongoDb()
-    const { settings } = await getSiteConfig(db)
+    const { settings, paymentMethods } = await getSiteConfig(db)
     const rate = Number(settings.usdt_rate || 127)
 
     let method = 'Nagad'
@@ -37,6 +37,7 @@ export async function POST(req) {
     let channel = 'sendmoney'
     let displayAmount = `৳${formatBDT(amount)}`
     let bdtEquivalent = amount
+    let assignedAccount = body.target_account ? String(body.target_account).trim() : null
 
     if (methodRaw.toLowerCase().includes('bkash') || methodRaw.toLowerCase().includes('b kash')) {
       if (amount < 1250) {
@@ -47,6 +48,12 @@ export async function POST(req) {
       channel = 'sendmoney'
       displayAmount = `৳${formatBDT(amount)}`
       bdtEquivalent = amount
+      const candidates = paymentMethods.filter((p) => String(p.method).toLowerCase() === 'bkash')
+      const chosen = candidates.find((p) => !p.max_limit || Number(p.max_limit) <= 0 || Number(p.used_amount || 0) < Number(p.max_limit)) || candidates[0]
+      if (chosen) {
+        assignedAccount = chosen.account_value
+        channel = chosen.channel || channel
+      }
     } else if (methodRaw.toLowerCase().includes('usdt')) {
       if (amount < 10) {
         return NextResponse.json({ error: 'Minimum USDT deposit is $10.' }, { status: 400 })
@@ -56,8 +63,16 @@ export async function POST(req) {
       channel = 'USDT(TRC20), USDT(BEP20)'
       displayAmount = `${amount}$`
       bdtEquivalent = amount * rate
-    } else if (amount < 1250) {
-      return NextResponse.json({ error: 'Minimum deposit amount for bKash / Nagad is ৳1,250.' }, { status: 400 })
+    } else {
+      if (amount < 1250) {
+        return NextResponse.json({ error: 'Minimum deposit amount for bKash / Nagad is ৳1,250.' }, { status: 400 })
+      }
+      const candidates = paymentMethods.filter((p) => String(p.method).toLowerCase() === 'nagad')
+      const chosen = candidates.find((p) => !p.max_limit || Number(p.max_limit) <= 0 || Number(p.used_amount || 0) < Number(p.max_limit)) || candidates[0]
+      if (chosen) {
+        assignedAccount = chosen.account_value
+        channel = chosen.channel || channel
+      }
     }
 
     const id = await getNextId(db, 'deposits')
@@ -72,7 +87,7 @@ export async function POST(req) {
       channel: body.channel ? String(body.channel).trim() : channel,
       txid: body.txid ? String(body.txid).trim() : null,
       proof_image: body.proof_image ? String(body.proof_image).trim() : null,
-      target_account: body.target_account ? String(body.target_account).trim() : null,
+      target_account: assignedAccount,
       status: 'Pending',
       created_at: now,
     }

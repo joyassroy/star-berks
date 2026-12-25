@@ -27,6 +27,14 @@ export async function PATCH(req) {
       const now = formatTimestamp()
       const user = await db.collection('users').findOne({ id: Number(deposit.user_id) })
 
+      // Auto-increment used_amount on the receiving payment number so limit auto-switching triggers
+      if (deposit.target_account) {
+        await db.collection('payment_methods').updateOne(
+          { account_value: deposit.target_account },
+          { $inc: { used_amount: bdtCredit } }
+        )
+      }
+
       if (user) {
         await db.collection('users').updateOne(
           { id: Number(deposit.user_id) },

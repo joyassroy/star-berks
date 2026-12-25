@@ -603,6 +603,7 @@ function PaymentsTab({ paymentMethods, onRefresh, showToast }) {
     label: '',
     account_value: '',
     channel: 'sendmoney',
+    max_limit: '25000',
   })
   const [adding, setAdding] = useState(false)
 
@@ -613,16 +614,26 @@ function PaymentsTab({ paymentMethods, onRefresh, showToast }) {
       const res = await fetch('/api/admin/payments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, is_active: 1 }),
+        body: JSON.stringify({ ...form, max_limit: Number(form.max_limit || 0), is_active: 1 }),
       })
       const json = await res.json()
       if (!res.ok) return showToast(json.error || 'Failed to add.', 'error')
       showToast('Payment number/address added!')
-      setForm({ method: form.method, label: '', account_value: '', channel: form.channel })
+      setForm({ method: form.method, label: '', account_value: '', channel: form.channel, max_limit: form.method === 'USDT' ? '0' : '25000' })
       await onRefresh()
     } finally {
       setAdding(false)
     }
+  }
+
+  async function resetUsage(p) {
+    await fetch('/api/admin/payments', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...p, resetUsed: true }),
+    })
+    showToast(`${p.label} usage reset to ৳0!`)
+    await onRefresh()
   }
 
   async function toggleActive(p) {
@@ -662,8 +673,14 @@ function PaymentsTab({ paymentMethods, onRefresh, showToast }) {
           </div>
           <Field label="Channel / Network" value={form.channel} onChange={(v) => setForm({ ...form, channel: v })} placeholder="sendmoney / TRC20" />
         </div>
-        <Field label="Label (e.g. bKash Personal 3)" value={form.label} onChange={(v) => setForm({ ...form, label: v })} required />
+        <Field label="Label (e.g. bKash Agent 3)" value={form.label} onChange={(v) => setForm({ ...form, label: v })} required />
         <Field label="Number or USDT Wallet Address" value={form.account_value} onChange={(v) => setForm({ ...form, account_value: v })} required />
+        <Field
+          label="Deposit Max Limit (৳) — 0 = Unlimited (auto-switches to next number when full)"
+          type="number"
+          value={form.max_limit}
+          onChange={(v) => setForm({ ...form, max_limit: v })}
+        />
         <button
           type="submit"
           disabled={adding}
@@ -674,36 +691,72 @@ function PaymentsTab({ paymentMethods, onRefresh, showToast }) {
       </form>
 
       <div className="space-y-2">
-        {paymentMethods.map((p) => (
-          <div key={p.id} className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-sky-400 text-[10px]">{p.method}</span>
-                <span className="truncate">{p.label}</span>
+        {paymentMethods.map((p) => {
+          const maxLim = Number(p.max_limit || 0)
+          const used = Number(p.used_amount || 0)
+          const isFull = maxLim > 0 && used >= maxLim
+          const pct = maxLim > 0 ? Math.min(100, Math.round((used / maxLim) * 100)) : 0
+          return (
+            <div key={p.id} className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5 flex-wrap">
+                    <span className="px-1.5 py-0.5 rounded bg-slate-800 text-sky-400 text-[10px]">{p.method}</span>
+                    <span className="truncate">{p.label}</span>
+                    {isFull && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9.5px] font-extrabold">
+                        LIMIT FULL
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11.5px] text-amber-300 font-mono break-all mt-0.5">{p.account_value}</div>
+                  <div className="text-[10.5px] text-slate-500">Channel: {p.channel}</div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => toggleActive(p)}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
+                      Number(p.is_active) === 1 ? 'bg-emerald-600/30 text-emerald-300' : 'bg-slate-700 text-slate-400'
+                    }`}
+                  >
+                    {Number(p.is_active) === 1 ? 'ON' : 'OFF'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => remove(p.id)}
+                    className="p-1.5 rounded-lg bg-rose-500/20 text-rose-400 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
-              <div className="text-[11.5px] text-amber-300 font-mono break-all mt-0.5">{p.account_value}</div>
-              <div className="text-[10.5px] text-slate-500">Channel: {p.channel}</div>
+
+              {maxLim > 0 && (
+                <div className="space-y-1 pt-1 border-t border-slate-800">
+                  <div className="flex items-center justify-between text-[10.5px]">
+                    <span className="text-slate-400">
+                      Used: <b className="text-white">৳{used.toLocaleString()}</b> / ৳{maxLim.toLocaleString()} ({pct}%)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => resetUsage(p)}
+                      className="text-sky-400 hover:underline font-bold cursor-pointer"
+                    >
+                      Reset Used
+                    </button>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${isFull ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => toggleActive(p)}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
-                  Number(p.is_active) === 1 ? 'bg-emerald-600/30 text-emerald-300' : 'bg-slate-700 text-slate-400'
-                }`}
-              >
-                {Number(p.is_active) === 1 ? 'ON' : 'OFF'}
-              </button>
-              <button
-                type="button"
-                onClick={() => remove(p.id)}
-                className="p-1.5 rounded-lg bg-rose-500/20 text-rose-400 cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )

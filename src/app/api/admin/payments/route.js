@@ -13,6 +13,7 @@ export async function POST(req) {
     const accountValue = String(body.account_value || '').trim()
     const channel = String(body.channel || 'sendmoney').trim()
     const isActive = body.is_active === false || Number(body.is_active) === 0 ? 0 : 1
+    const maxLimit = Number(body.max_limit || (method.toLowerCase() === 'usdt' ? 0 : 25000))
 
     if (!label || !accountValue) {
       return NextResponse.json({ error: 'Label and account number/address are required.' }, { status: 400 })
@@ -26,6 +27,8 @@ export async function POST(req) {
       label,
       account_value: accountValue,
       channel,
+      max_limit: Number.isFinite(maxLimit) && maxLimit >= 0 ? maxLimit : 0,
+      used_amount: 0,
       is_active: isActive,
       created_at: formatTimestamp(),
     })
@@ -55,10 +58,22 @@ export async function PATCH(req) {
     }
 
     const db = await getMongoDb()
-    await db.collection('payment_methods').updateOne(
-      { id },
-      { $set: { method, label, account_value: accountValue, channel, is_active: isActive } }
-    )
+    if (body.resetUsed && id) {
+      await db.collection('payment_methods').updateOne({ id }, { $set: { used_amount: 0 } })
+      return NextResponse.json({ ok: true })
+    }
+
+    const updates = { method, label, account_value: accountValue, channel, is_active: isActive }
+    if (body.max_limit !== undefined) {
+      const lim = Number(body.max_limit)
+      if (Number.isFinite(lim) && lim >= 0) updates.max_limit = lim
+    }
+    if (body.used_amount !== undefined) {
+      const used = Number(body.used_amount)
+      if (Number.isFinite(used) && used >= 0) updates.used_amount = used
+    }
+
+    await db.collection('payment_methods').updateOne({ id }, { $set: updates })
 
     return NextResponse.json({ ok: true })
   } catch (err) {
