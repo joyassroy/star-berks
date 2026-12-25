@@ -76,12 +76,15 @@ export async function getNextId(db, name) {
 }
 
 async function seedMongo(db) {
-  // Unique/helpful indexes
-  await Promise.all([
+  // Unique/helpful indexes (safe on concurrent cold starts)
+  await Promise.allSettled([
     db.collection('users').createIndex({ phone: 1 }, { unique: true }),
     db.collection('users').createIndex({ id: 1 }, { unique: true }),
     db.collection('admins').createIndex({ username: 1 }, { unique: true }),
     db.collection('bound_wallets').createIndex({ user_id: 1 }, { unique: true }),
+    db.collection('payment_methods').createIndex({ id: 1 }, { unique: true }),
+    db.collection('equipment_plans').createIndex({ id: 1 }, { unique: true }),
+    db.collection('notices').createIndex({ id: 1 }, { unique: true }),
     db.collection('site_settings').createIndex({ key: 1 }, { unique: true }),
     db.collection('gift_codes').createIndex({ code: 1 }, { unique: true }),
     db.collection('gift_redemptions').createIndex({ user_id: 1, code: 1 }, { unique: true }),
@@ -270,10 +273,13 @@ export async function getMongoDb() {
   const client = await globalThis.__jexoMongoClientPromise
   const db = client.db(dbName)
 
-  if (!globalThis.__jexoMongoSeeded) {
-    await seedMongo(db)
-    globalThis.__jexoMongoSeeded = true
+  if (!globalThis.__jexoMongoSeedPromise) {
+    globalThis.__jexoMongoSeedPromise = seedMongo(db).catch((err) => {
+      globalThis.__jexoMongoSeedPromise = null
+      throw err
+    })
   }
+  await globalThis.__jexoMongoSeedPromise
 
   return db
 }
