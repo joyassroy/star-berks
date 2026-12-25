@@ -505,10 +505,20 @@ function DepositsTab({ deposits, onRefresh, showToast }) {
             <span className="text-amber-400 font-extrabold text-sm">{d.display_amount} · {d.method}</span>
             <span className="text-slate-500">{d.created_at}</span>
           </div>
-          {(d.txid || d.target_account) && (
-            <div className="text-[11px] text-slate-400 bg-slate-800/70 rounded-lg px-2.5 py-1.5 font-mono break-all">
+          {(d.txid || d.target_account || d.proof_image) && (
+            <div className="text-[11px] text-slate-400 bg-slate-800/70 rounded-lg px-2.5 py-1.5 font-mono break-all space-y-1.5">
               {d.txid && <div>TxID: <span className="text-sky-300">{d.txid}</span></div>}
               {d.target_account && <div>To: <span className="text-slate-300">{d.target_account}</span></div>}
+              {d.proof_image && (
+                <a href={d.proof_image} target="_blank" rel="noreferrer" className="block">
+                  <img
+                    src={d.proof_image}
+                    alt="USDT payment proof"
+                    className="w-full max-h-[140px] object-contain rounded-lg border border-slate-700 bg-slate-900"
+                  />
+                  <span className="text-[10px] text-sky-400 underline inline-block mt-1">Open full screenshot</span>
+                </a>
+              )}
             </div>
           )}
           {d.status === 'Pending' && (

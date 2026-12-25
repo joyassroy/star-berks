@@ -21,6 +21,7 @@ import {
   User,
   CheckCircle2,
   Globe,
+  Upload,
 } from 'lucide-react'
 import { NagadIcon, BkashIcon, UsdtIcon } from '@/components/BrandAssets'
 import { formatBDT } from '@/lib/i18n'
@@ -79,6 +80,8 @@ export default function DepositScreen({
   // Checkout state
   const [selectedAccIndex, setSelectedAccIndex] = useState(0)
   const [txid, setTxid] = useState('')
+  const [proofImage, setProofImage] = useState('')
+  const [uploadingProof, setUploadingProof] = useState(false)
   const [copied, setCopied] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(BDT_TIMER_SECONDS)
 
@@ -122,9 +125,33 @@ export default function DepositScreen({
     }
     setSelectedAccIndex(0)
     setTxid('')
+    setProofImage('')
     setCopied(false)
     setSecondsLeft(isUsdt ? USDT_TIMER_SECONDS : BDT_TIMER_SECONDS)
     setStep('checkout')
+  }
+
+  async function handleProofUpload(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploadingProof(true)
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      const res = await fetch('/api/deposit/upload', { method: 'POST', body: fd })
+      const data = await res.json()
+      if (!res.ok) {
+        showToast(data.error || 'Screenshot upload failed.', 'error')
+        return
+      }
+      setProofImage(data.url)
+      showToast('Screenshot uploaded!')
+    } catch {
+      showToast('Upload failed. Please try again.', 'error')
+    } finally {
+      setUploadingProof(false)
+      e.target.value = ''
+    }
   }
 
   function handleCopyAddress(val) {
@@ -140,10 +167,17 @@ export default function DepositScreen({
       showToast('Payment session expired. Please try again.', 'error')
       return
     }
-    const cleanTxid = txid.trim()
-    if (!cleanTxid || cleanTxid.length < 4) {
-      showToast('Please enter a valid Transaction ID (TxID).', 'error')
-      return
+    if (isUsdt) {
+      if (!proofImage) {
+        showToast('Please upload your USDT payment screenshot.', 'error')
+        return
+      }
+    } else {
+      const cleanTxid = txid.trim()
+      if (!cleanTxid || cleanTxid.length < 4) {
+        showToast('Please enter a valid Transaction ID (TxID).', 'error')
+        return
+      }
     }
 
     setSubmitting(true)
@@ -155,7 +189,8 @@ export default function DepositScreen({
         body: JSON.stringify({
           method,
           amount,
-          txid: cleanTxid,
+          txid: isUsdt ? null : txid.trim(),
+          proof_image: isUsdt ? proofImage : null,
           channel: currentAccount.channel,
           target_account: currentAccount.account_value,
         }),
@@ -353,22 +388,69 @@ export default function DepositScreen({
             </p>
           </div>
 
-          {/* Required TxID Input */}
-          <div className="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-2.5">
-            <label className="text-[13.5px] font-extrabold text-[#0b1b3a] block">
-              {isUsdt ? 'Enter USDT TxID / Transaction Hash' : 'Enter Send Money TxID Number'}{' '}
-              <span className="text-[#0066ff]">(Required)</span>
-            </label>
-            <input
-              type="text"
-              value={txid}
-              onChange={(e) => setTxid(e.target.value)}
-              disabled={expired}
-              placeholder={isUsdt ? 'Paste your transaction hash (TxID)' : 'Enter Transaction ID (e.g. 9AB2CD3EFG)'}
-              className="w-full h-[46px] px-3.5 rounded-xl border border-slate-200 bg-[#f8fafc] outline-none focus:border-[#0066ff] text-[14px] font-semibold text-[#0b1b3a] placeholder:text-slate-400 disabled:opacity-60"
-              required
-            />
-          </div>
+          {/* USDT: Payment Screenshot Upload | Nagad & bKash: Required TxID Input */}
+          {isUsdt ? (
+            <div className="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3">
+              <label className="text-[13.5px] font-extrabold text-[#0b1b3a] block">
+                Upload USDT Payment Screenshot <span className="text-[#0066ff]">(Required)</span>
+              </label>
+
+              {proofImage ? (
+                <div className="space-y-2">
+                  <div className="rounded-xl overflow-hidden border border-emerald-200 bg-slate-50">
+                    <img
+                      src={proofImage}
+                      alt="USDT payment proof"
+                      className="w-full max-h-[220px] object-contain"
+                    />
+                  </div>
+                  <label className="w-full h-[38px] rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0e1c47] font-bold text-[12.5px] flex items-center justify-center gap-1.5 cursor-pointer">
+                    <Upload className="w-4 h-4" />
+                    {uploadingProof ? 'Uploading...' : 'Change Screenshot'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={expired || uploadingProof}
+                      onChange={handleProofUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              ) : (
+                <label className="w-full py-6 px-4 rounded-xl border-2 border-dashed border-[#8cc5f8] bg-[#f4f9ff] hover:bg-[#eaf4ff] flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition-colors">
+                  <div className="w-11 h-11 rounded-full bg-[#0066ff]/10 text-[#0066ff] flex items-center justify-center">
+                    <Upload className="w-5 h-5" />
+                  </div>
+                  <div className="text-[13px] font-bold text-[#0b1b3a]">
+                    {uploadingProof ? 'Uploading screenshot...' : 'Tap to upload payment screenshot'}
+                  </div>
+                  <div className="text-[11px] text-slate-500">PNG, JPG up to 6MB</div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={expired || uploadingProof}
+                    onChange={handleProofUpload}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-2.5">
+              <label className="text-[13.5px] font-extrabold text-[#0b1b3a] block">
+                Enter Send Money TxID Number <span className="text-[#0066ff]">(Required)</span>
+              </label>
+              <input
+                type="text"
+                value={txid}
+                onChange={(e) => setTxid(e.target.value)}
+                disabled={expired}
+                placeholder="Enter Transaction ID (e.g. 9AB2CD3EFG)"
+                className="w-full h-[46px] px-3.5 rounded-xl border border-slate-200 bg-[#f8fafc] outline-none focus:border-[#0066ff] text-[14px] font-semibold text-[#0b1b3a] placeholder:text-slate-400 disabled:opacity-60"
+                required
+              />
+            </div>
+          )}
 
           {/* Submit / Expired Button */}
           {expired ? (
