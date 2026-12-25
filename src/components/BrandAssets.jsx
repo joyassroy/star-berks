@@ -45,32 +45,16 @@ export function BrandLogo({ size = 64, className = '' }) {
 
 export function NagadIcon({ size = 36 }) {
   return (
-    <div style={{ width: size, height: size }} className="rounded-xl bg-[#fff3ed] flex items-center justify-center shrink-0">
-      <svg viewBox="0 0 40 40" className="w-[78%] h-[78%]">
-        <path d="M20 4c8.8 0 16 7.2 16 16s-7.2 16-16 16S4 28.8 4 20c0-3.2 1-6.2 2.6-8.7-.2 3.3 1.4 6.5 4.2 8.2-.7-3.4.3-7.2 3-9.8 1.8-1.7 4-2.7 6.2-3.1-.6 2.1-.1 4.4 1.3 6.2 1.2-2.7 3.8-4.7 6.9-5.1C25.8 5.4 23 4 20 4z" fill="url(#nagadGrad)" />
-        <circle cx="19" cy="23" r="6" fill="#ff3b1f" />
-        <path d="M16 23.5c1.5 1.8 4.5 1.8 6 0" stroke="#ffd400" strokeWidth="2" strokeLinecap="round" fill="none" />
-        <defs>
-          <linearGradient id="nagadGrad" x1="4" y1="4" x2="36" y2="36">
-            <stop offset="0%" stopColor="#ffae00" />
-            <stop offset="60%" stopColor="#f9411b" />
-            <stop offset="100%" stopColor="#d90e26" />
-          </linearGradient>
-        </defs>
-      </svg>
+    <div style={{ width: size, height: size }} className="rounded-xl overflow-hidden bg-white flex items-center justify-center shrink-0">
+      <img src="/images/nagad-logo.jpg" alt="Nagad" className="w-full h-full object-contain" />
     </div>
   )
 }
 
 export function BkashIcon({ size = 36 }) {
   return (
-    <div style={{ width: size, height: size }} className="rounded-xl bg-[#e2136e] flex items-center justify-center shrink-0 shadow-sm">
-      <svg viewBox="0 0 40 40" className="w-[72%] h-[72%]">
-        <polygon points="8,11 23,14 19,25" fill="#ffffff" />
-        <polygon points="23,14 33,12 24,22" fill="#ffc2dc" />
-        <polygon points="19,25 24,22 30,29 14,31" fill="#ffffff" />
-        <polygon points="13,12 18,7 22,13" fill="#ffd9ea" />
-      </svg>
+    <div style={{ width: size, height: size }} className="rounded-xl overflow-hidden bg-white flex items-center justify-center shrink-0">
+      <img src="/images/bkash-logo.jpg" alt="bKash" className="w-full h-full object-cover" />
     </div>
   )
 }

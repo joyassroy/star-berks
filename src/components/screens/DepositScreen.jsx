@@ -26,7 +26,7 @@ import { NagadIcon, BkashIcon, UsdtIcon } from '@/components/BrandAssets'
 import { formatBDT } from '@/lib/i18n'
 
 const BDT_PRESETS = [
-  { label: '৳ 1K', value: 1000 },
+  { label: '৳ 1,250', value: 1250 },
   { label: '৳ 2K', value: 2000 },
   { label: '৳ 3K', value: 3000 },
   { label: '৳ 5K', value: 5000 },
@@ -71,7 +71,7 @@ export default function DepositScreen({
 }) {
   const [step, setStep] = useState('select') // 'select' | 'checkout'
   const [method, setMethod] = useState('Nagad')
-  const [bdtAmount, setBdtAmount] = useState('1000')
+  const [bdtAmount, setBdtAmount] = useState('1250')
   const [usdAmount, setUsdAmount] = useState('10')
   const [showInstructions, setShowInstructions] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -116,8 +116,8 @@ export default function DepositScreen({
       showToast('Minimum USDT deposit is $10.', 'error')
       return
     }
-    if (!isUsdt && amount < 100) {
-      showToast('Minimum deposit amount is ৳100.', 'error')
+    if (!isUsdt && amount < 1250) {
+      showToast('Minimum deposit amount for bKash / Nagad is ৳1,250.', 'error')
       return
     }
     setSelectedAccIndex(0)
@@ -247,11 +247,13 @@ export default function DepositScreen({
           {/* Wallet No / Address Card */}
           <div className="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#ebf4ff] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#f8fafc] border border-slate-100 flex items-center justify-center shrink-0 overflow-hidden">
                 {isUsdt ? (
-                  <UsdtIcon size={28} variant="emerald" />
+                  <UsdtIcon size={32} variant="emerald" />
+                ) : method.toLowerCase() === 'bkash' ? (
+                  <BkashIcon size={36} />
                 ) : (
-                  <Wallet className="w-5 h-5 text-[#0066ff]" fill="#60a5fa" />
+                  <NagadIcon size={36} />
                 )}
               </div>
               <div className="min-w-0">

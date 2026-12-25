@@ -39,6 +39,9 @@ export async function POST(req) {
     let bdtEquivalent = amount
 
     if (methodRaw.toLowerCase().includes('bkash') || methodRaw.toLowerCase().includes('b kash')) {
+      if (amount < 1250) {
+        return NextResponse.json({ error: 'Minimum deposit amount for bKash / Nagad is ৳1,250.' }, { status: 400 })
+      }
       method = 'B Kash'
       currency = 'BDT'
       channel = 'sendmoney'
@@ -53,8 +56,8 @@ export async function POST(req) {
       channel = 'USDT(TRC20), USDT(BEP20)'
       displayAmount = `${amount}$`
       bdtEquivalent = amount * rate
-    } else if (amount < 100) {
-      return NextResponse.json({ error: 'Minimum deposit amount is ৳100.' }, { status: 400 })
+    } else if (amount < 1250) {
+      return NextResponse.json({ error: 'Minimum deposit amount for bKash / Nagad is ৳1,250.' }, { status: 400 })
     }
 
     const id = await getNextId(db, 'deposits')

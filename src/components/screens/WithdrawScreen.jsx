@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 import { ChevronLeft, RefreshCw, Wallet, Lock, Eye, EyeOff, CheckCircle2 } from 'lucide-react'
+import { NagadIcon, BkashIcon, UsdtIcon } from '@/components/BrandAssets'
 import { formatBDT } from '@/lib/i18n'
 
 const PRESETS = [200, 500, 2000, 5000, 10000, 15000, 20000, 25000]
@@ -18,8 +19,11 @@ export default function WithdrawScreen({
 }) {
   const minBdt = settings.withdraw_min_bdt || '200'
   const minUsdt = settings.withdraw_min_usdt || '10'
-  const feePct = settings.withdraw_fee_percent || '15'
+  const feePct = Number(settings.withdraw_fee_percent || 15)
   const hours = settings.withdraw_hours || '10:00 AM to 5:00 PM (17:00)'
+  const numAmount = Number(amount || 0)
+  const feeValue = numAmount > 0 ? Number((numAmount * (feePct / 100)).toFixed(2)) : 0
+  const receiveValue = numAmount > 0 ? Number((numAmount - feeValue).toFixed(2)) : 0
   const [amount, setAmount] = useState('')
   const [password, setPassword] = useState('')
   const [showPwd, setShowPwd] = useState(false)
@@ -110,8 +114,16 @@ export default function WithdrawScreen({
           onClick={() => onNavigate('wallet')}
           className="w-full bg-white rounded-2xl px-4 py-3 shadow-card border border-slate-100 flex items-center gap-3 text-left cursor-pointer"
         >
-          <div className="w-10 h-10 rounded-full bg-[#ffe8ea] flex items-center justify-center text-[#ef1427] shrink-0">
-            <Wallet className="w-5 h-5" fill="#ef1427" />
+          <div className="w-10 h-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+            {wallet?.walletType?.toLowerCase().includes('bkash') ? (
+              <BkashIcon size={38} />
+            ) : wallet?.walletType?.toLowerCase().includes('nagad') ? (
+              <NagadIcon size={38} />
+            ) : wallet?.walletType?.toLowerCase().includes('usdt') ? (
+              <UsdtIcon size={34} variant="emerald" />
+            ) : (
+              <Wallet className="w-5 h-5 text-[#ef1427]" fill="#ef1427" />
+            )}
           </div>
           <div className="flex-1 min-w-0">
             {wallet ? (
@@ -196,6 +208,23 @@ export default function WithdrawScreen({
               </button>
             </div>
           </div>
+
+          {numAmount > 0 && (
+            <div className="rounded-xl bg-[#f8fafc] border border-slate-200 px-3.5 py-2.5 space-y-1 text-[12.5px]">
+              <div className="flex items-center justify-between text-slate-600">
+                <span>Withdraw Amount</span>
+                <span className="font-bold text-[#0e1c47]">৳{formatBDT(numAmount)}</span>
+              </div>
+              <div className="flex items-center justify-between text-rose-600">
+                <span>Service Fee ({feePct}%)</span>
+                <span className="font-bold">-৳{formatBDT(feeValue)}</span>
+              </div>
+              <div className="flex items-center justify-between pt-1 border-t border-slate-200 text-[#059669] text-[13.5px]">
+                <span className="font-bold">You will receive</span>
+                <span className="font-extrabold">৳{formatBDT(receiveValue)}</span>
+              </div>
+            </div>
+          )}
 
           <button
             type="submit"
