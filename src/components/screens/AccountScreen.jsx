@@ -24,7 +24,7 @@ import {
   Power,
   ChevronRight,
 } from 'lucide-react'
-import { BrandLogo } from '@/components/BrandAssets'
+import { BrandLogo, RobotMachineIcon } from '@/components/BrandAssets'
 import { formatBDT, t } from '@/lib/i18n'
 
 export default function AccountScreen({
@@ -154,7 +154,7 @@ export default function AccountScreen({
               className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
             >
               <div className="w-11 h-11 rounded-2xl bg-[#e6eeff] flex items-center justify-center text-[#1d4ed8]">
-                <Settings className="w-6 h-6" strokeWidth={2.2} />
+                <RobotMachineIcon className="w-6 h-6" color="#1d4ed8" />
               </div>
               <span className="text-[12.5px] font-semibold text-[#0e1c47]">{t(lang, 'machine')}</span>
             </button>

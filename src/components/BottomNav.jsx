@@ -102,15 +102,15 @@ export default function BottomNav({
         >
           <User
             className="w-6 h-6"
-            fill={active === 'account' ? '#ef1b2d' : '#ef1b2d'}
-            stroke={active === 'account' ? '#ef1b2d' : '#ef1b2d'}
-            strokeWidth={1.8}
+            fill={active === 'account' ? '#0b69ff' : 'none'}
+            stroke={active === 'account' ? '#0b69ff' : '#0e1c47'}
+            strokeWidth={2}
           />
-          <span className={`text-[11px] font-semibold ${active === 'account' ? 'text-[#ef1b2d]' : 'text-[#0e1c47]'}`}>
+          <span className={`text-[11px] font-semibold ${active === 'account' ? 'text-[#0b69ff]' : 'text-[#0e1c47]'}`}>
             {accountLabel === 'myAccount' ? t(lang, 'myAccount') : t(lang, 'account')}
           </span>
           {active === 'account' && (
-            <span className="w-10 h-[3px] rounded-full bg-[#ef1b2d] absolute -bottom-1.5" />
+            <span className="w-10 h-[3px] rounded-full bg-[#0b69ff] absolute -bottom-1.5" />
           )}
         </button>
       </div>
