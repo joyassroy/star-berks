@@ -6,6 +6,7 @@ import { BrandLogo } from '@/components/BrandAssets'
 
 const COUNTRIES = [
   { code: '+880', name: 'Bangladesh', flag: '🇧🇩' },
+  { code: '+351', name: 'Portugal', flag: '🇵🇹' },
   { code: '+1', name: 'USA', flag: '🇺🇸' },
   { code: '+91', name: 'India', flag: '🇮🇳' },
   { code: '+86', name: 'China', flag: '🇨🇳' },
