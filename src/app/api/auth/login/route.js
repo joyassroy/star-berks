@@ -6,7 +6,8 @@ import { normalizePhone } from '@/lib/i18n'
 export async function POST(req) {
   try {
     const body = await req.json()
-    const phone = normalizePhone(body.phone)
+    const countryCode = String(body.countryCode || '+880')
+    const phone = normalizePhone(body.phone, countryCode)
     const password = String(body.password || '')
 
     if (!phone || !password) {

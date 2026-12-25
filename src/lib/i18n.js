@@ -78,9 +78,18 @@ export function formatBDT(value) {
   })
 }
 
-export function normalizePhone(raw) {
+export function normalizePhone(raw, countryCode = '+880') {
   const digits = String(raw || '').replace(/\D/g, '')
-  if (digits.startsWith('880') && digits.length >= 12) return '0' + digits.slice(3)
-  if (digits.length === 10 && digits.startsWith('1')) return '0' + digits
-  return digits
+  if (!digits) return ''
+  // Keep Bangladesh numbers backward-compatible with seeded 01XXXXXXXXX format
+  if (countryCode === '+880') {
+    if (digits.startsWith('880') && digits.length >= 12) return '0' + digits.slice(3)
+    if (digits.length === 10 && digits.startsWith('1')) return '0' + digits
+    return digits
+  }
+  const ccDigits = String(countryCode || '').replace(/\D/g, '')
+  if (digits.startsWith(ccDigits) && digits.length > ccDigits.length + 5) {
+    return `${countryCode}${digits.slice(ccDigits.length)}`
+  }
+  return `${countryCode}${digits}`
 }

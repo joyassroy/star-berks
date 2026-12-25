@@ -11,6 +11,17 @@ const ALLOWED_KEYS = [
   'withdraw_min_bdt',
   'withdraw_min_usdt',
   'withdraw_hours',
+  'img_login_hero',
+  'img_register_hero',
+  'img_home_hero',
+  'img_start_power',
+  'img_account_bg',
+  'img_cat_solar',
+  'img_cat_wind',
+  'img_cat_clean',
+  'img_cat_green',
+  'img_cat_renewable',
+  'img_cat_sustainable',
 ]
 
 export async function PATCH(req) {

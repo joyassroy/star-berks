@@ -20,6 +20,8 @@ import {
   Search,
   Eye,
   EyeOff,
+  Image as ImageIcon,
+  Upload,
 } from 'lucide-react'
 import Toast from './Toast'
 import { formatBDT } from '@/lib/i18n'
@@ -30,6 +32,7 @@ const TABS = [
   { id: 'deposits', label: 'Deposits', icon: ArrowDownCircle },
   { id: 'withdrawals', label: 'Withdraws', icon: ArrowUpCircle },
   { id: 'payments', label: 'Payments', icon: Wallet },
+  { id: 'images', label: 'Images', icon: ImageIcon },
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'content', label: 'Plans/Gifts', icon: Layers },
   { id: 'security', label: 'Security', icon: Lock },
@@ -162,6 +165,14 @@ export default function AdminPanelClient({ initialAdmin }) {
             {tab === 'deposits' && <DepositsTab deposits={data.deposits} onRefresh={loadDashboard} showToast={showToast} />}
             {tab === 'withdrawals' && <WithdrawalsTab withdrawals={data.withdrawals} onRefresh={loadDashboard} showToast={showToast} />}
             {tab === 'payments' && <PaymentsTab paymentMethods={data.paymentMethods} onRefresh={loadDashboard} showToast={showToast} />}
+            {tab === 'images' && (
+              <ImagesTab
+                settings={data.settings}
+                plans={data.plans}
+                onRefresh={loadDashboard}
+                showToast={showToast}
+              />
+            )}
             {tab === 'settings' && <SettingsTab settings={data.settings} onRefresh={loadDashboard} showToast={showToast} />}
             {tab === 'content' && (
               <ContentTab
@@ -682,6 +693,149 @@ function PaymentsTab({ paymentMethods, onRefresh, showToast }) {
             </div>
           </div>
         ))}
+      </div>
+    </div>
+  )
+}
+
+function ImagesTab({ settings, plans, onRefresh, showToast }) {
+  const [uploadingKey, setUploadingKey] = useState(null)
+
+  const siteImages = [
+    { key: 'img_login_hero', label: 'Login Hero Banner', fallback: '/images/hero-edp-auth.jpg' },
+    { key: 'img_register_hero', label: 'Register Hero Banner', fallback: '/images/hero-edp-register.jpg' },
+    { key: 'img_home_hero', label: 'Home Hero Banner', fallback: '/images/hero-edp-auth.jpg' },
+    { key: 'img_start_power', label: 'Start Power Banner', fallback: '/images/start-power.jpg' },
+    { key: 'img_account_bg', label: 'Account Page Banner', fallback: '/images/account-bg.jpg' },
+    { key: 'img_cat_solar', label: 'Category: Solar Energy', fallback: '/images/cat-solar.jpg' },
+    { key: 'img_cat_wind', label: 'Category: Wind Power', fallback: '/images/cat-wind.jpg' },
+    { key: 'img_cat_clean', label: 'Category: Clean Energy', fallback: '/images/cat-clean.jpg' },
+    { key: 'img_cat_green', label: 'Category: Green Future', fallback: '/images/cat-green.jpg' },
+    { key: 'img_cat_renewable', label: 'Category: Renewable Energy', fallback: '/images/cat-renewable.jpg' },
+    { key: 'img_cat_sustainable', label: 'Category: Sustainable World', fallback: '/images/cat-sustainable.jpg' },
+  ]
+
+  async function uploadFile(file) {
+    const fd = new FormData()
+    fd.append('file', file)
+    const up = await fetch('/api/admin/upload', { method: 'POST', body: fd })
+    const json = await up.json()
+    if (!up.ok) throw new Error(json.error || 'Upload failed')
+    return json.url
+  }
+
+  async function handleSiteImage(key, file) {
+    if (!file) return
+    setUploadingKey(key)
+    try {
+      const url = await uploadFile(file)
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: url }),
+      })
+      if (!res.ok) throw new Error('Failed to save image URL')
+      showToast('Image updated via Cloudinary!')
+      await onRefresh()
+    } catch (err) {
+      showToast(err.message || 'Image upload failed.', 'error')
+    } finally {
+      setUploadingKey(null)
+    }
+  }
+
+  async function handlePlanImage(plan, file) {
+    if (!file) return
+    const key = `plan_${plan.id}`
+    setUploadingKey(key)
+    try {
+      const url = await uploadFile(file)
+      const res = await fetch('/api/admin/equipment', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...plan, image: url }),
+      })
+      if (!res.ok) throw new Error('Failed to save plan image')
+      showToast(`${plan.name} image updated!`)
+      await onRefresh()
+    } catch (err) {
+      showToast(err.message || 'Image upload failed.', 'error')
+    } finally {
+      setUploadingKey(null)
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 text-xs text-slate-400">
+        All uploaded images are stored on <b className="text-sky-400">Cloudinary</b> and saved to MongoDB. User profile avatars can only be changed by each user from their own Account screen.
+      </div>
+
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+        <div className="text-xs font-extrabold text-sky-400">Website Banners &amp; Categories</div>
+        {siteImages.map((item) => (
+          <div key={item.key} className="bg-slate-800/70 rounded-xl p-2.5 flex items-center gap-3">
+            <img
+              src={settings[item.key] || item.fallback}
+              alt={item.label}
+              className="w-16 h-11 rounded-lg object-cover shrink-0 bg-slate-700"
+            />
+            <div className="flex-1 min-w-0">
+              <div className="text-xs font-bold text-white truncate">{item.label}</div>
+              <div className="text-[10px] text-slate-400 truncate mt-0.5">
+                {settings[item.key] || item.fallback}
+              </div>
+            </div>
+            <label className="px-2.5 py-1.5 rounded-lg bg-[#0b69ff] hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer">
+              <Upload className="w-3.5 h-3.5" />
+              {uploadingKey === item.key ? '...' : 'Change'}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                disabled={uploadingKey === item.key}
+                onChange={(e) => {
+                  handleSiteImage(item.key, e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </label>
+          </div>
+        ))}
+      </div>
+
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+        <div className="text-xs font-extrabold text-emerald-400">VIP Equipment Images</div>
+        {plans.map((plan) => {
+          const key = `plan_${plan.id}`
+          return (
+            <div key={plan.id} className="bg-slate-800/70 rounded-xl p-2.5 flex items-center gap-3">
+              <img
+                src={plan.image}
+                alt={plan.name}
+                className="w-16 h-11 rounded-lg object-cover shrink-0 bg-slate-700"
+              />
+              <div className="flex-1 min-w-0">
+                <div className="text-xs font-bold text-white">{plan.name}</div>
+                <div className="text-[10px] text-slate-400 truncate mt-0.5">{plan.image}</div>
+              </div>
+              <label className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                {uploadingKey === key ? '...' : 'Change'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  disabled={uploadingKey === key}
+                  onChange={(e) => {
+                    handlePlanImage(plan, e.target.files?.[0])
+                    e.target.value = ''
+                  }}
+                />
+              </label>
+            </div>
+          )
+        })}
       </div>
     </div>
   )

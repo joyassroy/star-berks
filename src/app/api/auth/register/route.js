@@ -8,7 +8,8 @@ export async function POST(req) {
   try {
     const body = await req.json()
     const name = String(body.name || '').trim()
-    const phone = normalizePhone(body.phone)
+    const countryCode = String(body.countryCode || '+880')
+    const phone = normalizePhone(body.phone, countryCode)
     const password = String(body.password || '')
     const confirmPassword = String(body.confirmPassword || '')
     const referCode = String(body.referCode || '').trim().toUpperCase() || null
@@ -16,8 +17,8 @@ export async function POST(req) {
     if (!name || !phone || !password) {
       return NextResponse.json({ error: 'Please fill in all required fields.' }, { status: 400 })
     }
-    if (phone.length < 10 || phone.length > 12) {
-      return NextResponse.json({ error: 'Enter a valid Bangladesh phone number.' }, { status: 400 })
+    if (phone.length < 7 || phone.length > 18) {
+      return NextResponse.json({ error: 'Enter a valid phone number.' }, { status: 400 })
     }
     if (password.length < 6) {
       return NextResponse.json({ error: 'Password must be at least 6 characters.' }, { status: 400 })

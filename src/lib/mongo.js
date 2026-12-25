@@ -13,6 +13,18 @@ const DEFAULT_SETTINGS = [
   { key: 'withdraw_min_bdt', value: '200' },
   { key: 'withdraw_min_usdt', value: '10' },
   { key: 'withdraw_hours', value: '10:00 AM to 5:00 PM (17:00)' },
+  // Dynamic website images (editable from Admin Panel via Cloudinary)
+  { key: 'img_login_hero', value: '/images/hero-edp-auth.jpg' },
+  { key: 'img_register_hero', value: '/images/hero-edp-register.jpg' },
+  { key: 'img_home_hero', value: '/images/hero-edp-auth.jpg' },
+  { key: 'img_start_power', value: '/images/start-power.jpg' },
+  { key: 'img_account_bg', value: '/images/account-bg.jpg' },
+  { key: 'img_cat_solar', value: '/images/cat-solar.jpg' },
+  { key: 'img_cat_wind', value: '/images/cat-wind.jpg' },
+  { key: 'img_cat_clean', value: '/images/cat-clean.jpg' },
+  { key: 'img_cat_green', value: '/images/cat-green.jpg' },
+  { key: 'img_cat_renewable', value: '/images/cat-renewable.jpg' },
+  { key: 'img_cat_sustainable', value: '/images/cat-sustainable.jpg' },
 ]
 
 const DEFAULT_PAYMENT_METHODS = [

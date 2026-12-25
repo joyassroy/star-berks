@@ -76,15 +76,24 @@ const CATEGORIES = [
   },
 ]
 
-export default function HomeScreen({ user, onNavigate, onOpenModal }) {
+export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModal }) {
   const lang = user?.language || 'English'
+  const heroImg = settings.img_home_hero || '/images/hero-edp-auth.jpg'
+  const catImages = {
+    solar: settings.img_cat_solar || '/images/cat-solar.jpg',
+    wind: settings.img_cat_wind || '/images/cat-wind.jpg',
+    clean: settings.img_cat_clean || '/images/cat-clean.jpg',
+    green: settings.img_cat_green || '/images/cat-green.jpg',
+    renewable: settings.img_cat_renewable || '/images/cat-renewable.jpg',
+    sustainable: settings.img_cat_sustainable || '/images/cat-sustainable.jpg',
+  }
 
   return (
     <div className="flex-1 pb-28">
       {/* Hero Banner */}
       <div className="relative h-[222px] w-full overflow-hidden">
         <img
-          src="/images/hero-edp-auth.jpg"
+          src={heroImg}
           alt="EDP Hydropower"
           className="w-full h-full object-cover object-center"
         />
@@ -200,7 +209,7 @@ export default function HomeScreen({ user, onNavigate, onOpenModal }) {
             >
               <div className="h-[88px] w-full overflow-hidden">
                 <img
-                  src={cat.image}
+                  src={catImages[cat.id] || cat.image}
                   alt={cat.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />

@@ -18,10 +18,15 @@ export async function PATCH(req) {
     }
 
     const db = await getMongoDb()
-    await db.collection('equipment_plans').updateOne(
-      { id },
-      { $set: { daily_income: dailyIncome, cash_pledge: cashPledge, upgrade_bonus: upgradeBonus } }
-    )
+    const updates = {
+      daily_income: dailyIncome,
+      cash_pledge: cashPledge,
+      upgrade_bonus: upgradeBonus,
+    }
+    if (body.image && typeof body.image === 'string') {
+      updates.image = body.image.trim()
+    }
+    await db.collection('equipment_plans').updateOne({ id }, { $set: updates })
 
     return NextResponse.json({ ok: true })
   } catch (err) {

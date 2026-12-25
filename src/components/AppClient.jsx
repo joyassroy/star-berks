@@ -60,7 +60,7 @@ export default function AppClient({
     return (
       <>
         <Toast toast={toast} onClose={() => setToast(null)} />
-        <AuthScreen initialMode="login" onSuccess={refreshMe} showToast={showToast} />
+        <AuthScreen initialMode="login" settings={settings} onSuccess={refreshMe} showToast={showToast} />
       </>
     )
   }
@@ -86,13 +86,14 @@ export default function AppClient({
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {screen === 'home' && (
-        <HomeScreen user={user} onNavigate={setScreen} onOpenModal={setModal} />
+        <HomeScreen user={user} settings={settings} onNavigate={setScreen} onOpenModal={setModal} />
       )}
 
       {screen === 'power' && (
         <StartPowerScreen
           user={user}
           plans={plans}
+          settings={settings}
           onBack={() => setScreen('home')}
           onRefresh={refreshMe}
           showToast={showToast}
@@ -113,6 +114,7 @@ export default function AppClient({
       {screen === 'account' && (
         <AccountScreen
           user={user}
+          settings={settings}
           onNavigate={setScreen}
           onOpenModal={setModal}
           onRefresh={refreshMe}

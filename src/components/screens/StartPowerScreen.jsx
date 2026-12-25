@@ -4,7 +4,7 @@ import React, { useState } from 'react'
 import { ArrowLeft, LayoutGrid, CheckCircle2, Zap } from 'lucide-react'
 import { SupportFloatButton } from '@/components/BrandAssets'
 
-export default function StartPowerScreen({ user, plans, onBack, onRefresh, showToast, onOpenSupport }) {
+export default function StartPowerScreen({ user, plans, settings = {}, onBack, onRefresh, showToast, onOpenSupport }) {
   const [loading, setLoading] = useState(false)
 
   const todayStr = new Date().toISOString().slice(0, 10)
@@ -53,7 +53,7 @@ export default function StartPowerScreen({ user, plans, onBack, onRefresh, showT
       <div className="px-3 mt-4">
         <div className="rounded-[20px] overflow-hidden shadow-card border border-white">
           <img
-            src="/images/start-power.jpg"
+            src={settings.img_start_power || '/images/start-power.jpg'}
             alt="Solar and wind power station"
             className="w-full h-[215px] object-cover"
           />
