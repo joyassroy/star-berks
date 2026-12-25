@@ -79,13 +79,22 @@ export default function AppClient({
       ? 'home'
       : screen === 'equipment'
       ? 'equipment'
+      : screen === 'power'
+      ? 'power'
       : screen === 'record'
       ? 'record'
-      : screen === 'account' || screen === 'deposit-history' || screen === 'withdraw-history' || screen === 'wallet'
+      : screen === 'account' ||
+        screen === 'deposit-history' ||
+        screen === 'withdraw-history' ||
+        screen === 'wallet' ||
+        screen === 'team' ||
+        screen === 'about'
       ? 'account'
+      : screen === 'faq'
+      ? 'home'
       : 'home'
 
-  const workColor = screen === 'withdraw' || screen === 'equipment' ? 'red' : 'blue'
+  const workColor = 'blue'
   const accountLabel = screen === 'deposit-history' ? 'myAccount' : 'account'
 
   return (

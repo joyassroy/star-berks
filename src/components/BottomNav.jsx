@@ -63,16 +63,19 @@ export default function BottomNav({
         >
           <div
             className={`w-[54px] h-[54px] rounded-full flex items-center justify-center shadow-lg border-4 border-white transition-transform active:scale-95 ${
-              isRedWork
-                ? 'bg-gradient-to-br from-[#ff2c3f] to-[#d90d1f]'
+              active === 'power'
+                ? 'bg-gradient-to-br from-[#00c4ff] to-[#0055ff] ring-2 ring-[#0b69ff]/30'
                 : 'bg-gradient-to-br from-[#00a8ff] to-[#085bff]'
             }`}
           >
-            <Briefcase className="w-6 h-6 text-white" strokeWidth={2.2} fill="white" fillOpacity={0.9} />
+            <Briefcase className="w-6 h-6 text-white" strokeWidth={2.2} fill="white" />
           </div>
-          <span className={`text-[11px] font-bold ${isRedWork ? 'text-[#d90d1f]' : 'text-[#0e1c47]'}`}>
+          <span className={`text-[11px] font-bold ${active === 'power' ? 'text-[#0b69ff]' : 'text-[#0e1c47]'}`}>
             {t(lang, 'work')}
           </span>
+          {active === 'power' && (
+            <span className="w-10 h-[3px] rounded-full bg-[#0b69ff] absolute -bottom-1.5" />
+          )}
         </button>
 
         {/* Record */}
