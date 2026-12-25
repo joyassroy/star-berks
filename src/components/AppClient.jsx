@@ -57,6 +57,13 @@ export default function AppClient({
     }
   }, [])
 
+  const showToast = useCallback((message, type = 'success') => {
+    setToast({ message, type })
+    setTimeout(() => {
+      setToast((prev) => (prev?.message === message ? null : prev))
+    }, 3200)
+  }, [])
+
   const handleInstallApp = useCallback(async () => {
     if (typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches) {
       showToast('App is already installed on your device!')
@@ -77,13 +84,6 @@ export default function AppClient({
     }
     setModal('install')
   }, [installPrompt, showToast])
-
-  const showToast = useCallback((message, type = 'success') => {
-    setToast({ message, type })
-    setTimeout(() => {
-      setToast((prev) => (prev?.message === message ? null : prev))
-    }, 3200)
-  }, [])
 
   const refreshMe = useCallback(async () => {
     const res = await fetch('/api/me', { cache: 'no-store' })
