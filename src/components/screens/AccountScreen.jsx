@@ -164,49 +164,57 @@ export default function AccountScreen({
       </div>
 
       {/* 2x2 grid cards */}
-      <div className="px-3 mt-3 grid grid-cols-2 gap-2.5">
+      <div className="px-3 mt-3 grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => onOpenModal('invite')}
-          className="bg-white rounded-2xl px-3.5 py-3 shadow-card border border-blue-50 flex items-center gap-2.5 active:scale-[0.98] transition-transform cursor-pointer"
+          className="bg-white rounded-2xl px-2.5 py-3 shadow-card border border-blue-50 flex items-center gap-2 active:scale-[0.98] transition-transform cursor-pointer"
         >
-          <div className="w-9 h-9 rounded-xl bg-[#e8f4ff] flex items-center justify-center text-[#0b69ff] shrink-0">
-            <UserPlus className="w-5 h-5" />
+          <div className="w-8 h-8 rounded-xl bg-[#e8f4ff] flex items-center justify-center text-[#0b69ff] shrink-0">
+            <UserPlus className="w-4.5 h-4.5" />
           </div>
-          <span className="text-[13.5px] font-bold text-[#0e2660] truncate">{t(lang, 'inviteFriend')}</span>
+          <span className="text-[12px] font-bold text-[#0e2660] leading-tight text-left">
+            {t(lang, 'inviteFriend')}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('team')}
-          className="bg-white rounded-2xl px-3.5 py-3 shadow-card border border-blue-50 flex items-center gap-2.5 active:scale-[0.98] transition-transform cursor-pointer"
+          className="bg-white rounded-2xl px-2.5 py-3 shadow-card border border-blue-50 flex items-center gap-2 active:scale-[0.98] transition-transform cursor-pointer"
         >
-          <div className="w-9 h-9 rounded-xl bg-[#e6fff5] flex items-center justify-center text-[#10b981] shrink-0">
-            <Users className="w-5 h-5" fill="#10b981" />
+          <div className="w-8 h-8 rounded-xl bg-[#e6fff5] flex items-center justify-center text-[#10b981] shrink-0">
+            <Users className="w-4.5 h-4.5" fill="#10b981" />
           </div>
-          <span className="text-[13.5px] font-bold text-[#0e2660] truncate">{t(lang, 'myTeam')}</span>
+          <span className="text-[12px] font-bold text-[#0e2660] leading-tight text-left">
+            {t(lang, 'myTeam')}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('deposit-history')}
-          className="bg-white rounded-2xl px-3.5 py-3 shadow-card border border-blue-50 flex items-center gap-2.5 active:scale-[0.98] transition-transform cursor-pointer"
+          className="bg-white rounded-2xl px-2.5 py-3 shadow-card border border-blue-50 flex items-center gap-2 active:scale-[0.98] transition-transform cursor-pointer"
         >
-          <div className="w-9 h-9 rounded-xl bg-[#ffe8ee] flex items-center justify-center text-[#e11d48] shrink-0">
-            <Bookmark className="w-5 h-5" fill="#e11d48" />
+          <div className="w-8 h-8 rounded-xl bg-[#ffe8ee] flex items-center justify-center text-[#e11d48] shrink-0">
+            <Bookmark className="w-4.5 h-4.5" fill="#e11d48" />
           </div>
-          <span className="text-[13.5px] font-bold text-[#0e2660] truncate">{t(lang, 'depositHistory')}</span>
+          <span className="text-[12px] font-bold text-[#0e2660] leading-tight text-left">
+            {t(lang, 'depositHistory')}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('withdraw-history')}
-          className="bg-white rounded-2xl px-3.5 py-3 shadow-card border border-blue-50 flex items-center gap-2.5 active:scale-[0.98] transition-transform cursor-pointer"
+          className="bg-white rounded-2xl px-2.5 py-3 shadow-card border border-blue-50 flex items-center gap-2 active:scale-[0.98] transition-transform cursor-pointer"
         >
-          <div className="w-9 h-9 rounded-xl bg-[#fff4de] flex items-center justify-center text-[#f59e0b] shrink-0">
-            <WalletCards className="w-5 h-5" />
+          <div className="w-8 h-8 rounded-xl bg-[#fff4de] flex items-center justify-center text-[#f59e0b] shrink-0">
+            <WalletCards className="w-4.5 h-4.5" />
           </div>
-          <span className="text-[13.5px] font-bold text-[#0e2660] truncate">{t(lang, 'withdrawHistory')}</span>
+          <span className="text-[12px] font-bold text-[#0e2660] leading-tight text-left">
+            {t(lang, 'withdrawHistory')}
+          </span>
         </button>
       </div>
 
