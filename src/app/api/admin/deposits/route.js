@@ -24,6 +24,7 @@ export async function PATCH(req) {
       const { settings } = await getSiteConfig(db)
       const rate = Number(settings.usdt_rate || 127)
       const bdtCredit = deposit.currency === 'USD' ? Number(deposit.amount) * rate : Number(deposit.amount)
+      const now = formatTimestamp()
       const user = await db.collection('users').findOne({ id: Number(deposit.user_id) })
 
       if (user) {
@@ -36,17 +37,46 @@ export async function PATCH(req) {
             },
           }
         )
-      }
 
-      const recId = await getNextId(db, 'user_records')
-      await db.collection('user_records').insertOne({
-        id: recId,
-        user_id: Number(deposit.user_id),
-        title: `Deposit Approved (${deposit.method})`,
-        category: 'Income',
-        amount: bdtCredit,
-        created_at: formatTimestamp(),
-      })
+        const recId = await getNextId(db, 'user_records')
+        await db.collection('user_records').insertOne({
+          id: recId,
+          user_id: Number(deposit.user_id),
+          title: `Deposit Approved (${deposit.method})`,
+          category: 'Income',
+          amount: bdtCredit,
+          created_at: now,
+        })
+
+        // Level 1 ONLY: 10% Deposit Commission
+        if (user.referred_by) {
+          const level1Ref = await db.collection('users').findOne({ refer_code: user.referred_by })
+          if (level1Ref) {
+            const commission = round2(bdtCredit * 0.1)
+            if (commission > 0) {
+              await db.collection('users').updateOne(
+                { id: Number(level1Ref.id) },
+                {
+                  $set: {
+                    balance: round2(Number(level1Ref.balance) + commission),
+                    total_income: round2(Number(level1Ref.total_income) + commission),
+                    today_income: round2(Number(level1Ref.today_income) + commission),
+                  },
+                }
+              )
+              const commRecId = await getNextId(db, 'user_records')
+              await db.collection('user_records').insertOne({
+                id: commRecId,
+                user_id: Number(level1Ref.id),
+                title: `Level 1 Deposit Commission (10%) - ${user.name}`,
+                category: 'Commission',
+                amount: commission,
+                created_at: now,
+              })
+            }
+          }
+        }
+      }
     }
 
     return NextResponse.json({ ok: true })

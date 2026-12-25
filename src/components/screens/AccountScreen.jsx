@@ -223,7 +223,7 @@ export default function AccountScreen({
 
         <button
           type="button"
-          onClick={() => onOpenModal('team')}
+          onClick={() => onNavigate('team')}
           className="bg-white rounded-2xl px-3.5 py-3 shadow-card border border-blue-50 flex items-center gap-2.5 active:scale-[0.98] transition-transform cursor-pointer"
         >
           <div className="w-9 h-9 rounded-xl bg-[#e6fff5] flex items-center justify-center text-[#10b981] shrink-0">

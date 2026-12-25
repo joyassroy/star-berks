@@ -12,6 +12,7 @@ import WithdrawScreen from './screens/WithdrawScreen'
 import DepositHistoryScreen from './screens/DepositHistoryScreen'
 import WithdrawHistoryScreen from './screens/WithdrawHistoryScreen'
 import RecordScreen from './screens/RecordScreen'
+import TeamScreen from './screens/TeamScreen'
 import AccountModals from './AccountModals'
 import BottomNav from './BottomNav'
 import Toast from './Toast'
@@ -175,6 +176,10 @@ export default function AppClient({
 
       {screen === 'record' && (
         <RecordScreen onBack={() => setScreen('account')} />
+      )}
+
+      {screen === 'team' && (
+        <TeamScreen onBack={() => setScreen('account')} />
       )}
 
       <SupportFloatButton onClick={() => setModal('support')} />
