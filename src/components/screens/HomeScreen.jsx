@@ -122,14 +122,10 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
             <button
               type="button"
               onClick={() => onNavigate('account')}
-              className="w-10 h-10 rounded-full border-2 border-white/80 bg-[#0b2a66]/80 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer active:scale-95 transition-transform"
+              className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden shrink-0 cursor-pointer active:scale-95 transition-transform"
               aria-label="Open Account"
             >
-              {user?.avatar && user.avatar !== '/images/avatar.jpg' ? (
-                <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
-              ) : (
-                <User className="w-5 h-5 text-white" fill="white" />
-              )}
+              <BrandLogo size={40} className="p-[2px] shadow-none" />
             </button>
           </div>
 

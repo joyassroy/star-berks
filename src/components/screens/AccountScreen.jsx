@@ -1,8 +1,7 @@
 'use client'
 
-import React, { useRef, useState } from 'react'
+import React from 'react'
 import {
-  Camera,
   Copy,
   RefreshCw,
   Wallet,
@@ -25,6 +24,7 @@ import {
   Power,
   ChevronRight,
 } from 'lucide-react'
+import { BrandLogo } from '@/components/BrandAssets'
 import { formatBDT, t } from '@/lib/i18n'
 
 export default function AccountScreen({
@@ -37,31 +37,6 @@ export default function AccountScreen({
   showToast,
 }) {
   const lang = user?.language || 'English'
-  const fileRef = useRef(null)
-  const [uploadingAvatar, setUploadingAvatar] = useState(false)
-
-  async function handleAvatarChange(e) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setUploadingAvatar(true)
-    try {
-      const fd = new FormData()
-      fd.append('file', file)
-      const res = await fetch('/api/account/avatar', { method: 'POST', body: fd })
-      const data = await res.json()
-      if (!res.ok) {
-        showToast(data.error || 'Upload failed.', 'error')
-        return
-      }
-      showToast('Profile photo updated!')
-      await onRefresh()
-    } catch {
-      showToast('Network error while uploading.', 'error')
-    } finally {
-      setUploadingAvatar(false)
-      if (fileRef.current) fileRef.current.value = ''
-    }
-  }
 
   function copyUid() {
     if (!user?.uid) return
@@ -81,28 +56,7 @@ export default function AccountScreen({
         <div className="absolute inset-0 bg-gradient-to-r from-[#0477ff]/65 via-[#0789ff]/35 to-transparent" />
 
         <div className="absolute top-6 left-4 right-4 flex items-center gap-3.5">
-          <div className="relative shrink-0">
-            <div className="w-[74px] h-[74px] rounded-full overflow-hidden border-[3px] border-white shadow-lg bg-white">
-              <img src={user?.avatar || '/images/avatar.jpg'} alt={user?.name} className="w-full h-full object-cover" />
-            </div>
-            <button
-              type="button"
-              disabled={uploadingAvatar}
-              onClick={() => fileRef.current?.click()}
-              className="w-7 h-7 rounded-full bg-[#0b69ff] text-white border-2 border-white shadow-md flex items-center justify-center absolute -bottom-0.5 -right-0.5 cursor-pointer active:scale-95 disabled:opacity-60"
-              aria-label="Change profile photo"
-              title="Change profile photo"
-            >
-              <Camera className="w-3.5 h-3.5" />
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              onChange={handleAvatarChange}
-              className="hidden"
-            />
-          </div>
+          <BrandLogo size={74} className="p-[2px] shadow-lg" />
 
           <div className="text-white min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
