@@ -57,6 +57,7 @@ export default function AccountModals({
         {modal === 'support' && <SupportContent settings={settings} showToast={showToast} />}
         {modal === 'about' && <AboutContent />}
         {modal === 'faq' && <FaqContent />}
+        {modal === 'install' && <InstallAppContent />}
       </div>
     </div>
   )
@@ -74,6 +75,7 @@ function modalTitle(m) {
     support: 'Customer Service',
     about: 'About EDP Hydropower',
     faq: 'Frequently Asked Questions',
+    install: 'Install EDP Hydropower App',
   }
   return map[m] || ''
 }
@@ -387,6 +389,38 @@ function AboutContent() {
         EDP Hydropower focuses on clean renewable energy solutions including hydroelectric dams, solar power, wind turbines, and sustainable power infrastructure.
       </p>
       <p className="text-xs text-slate-500">Version 2.4.0 · Powered by Next.js &amp; MongoDB</p>
+    </div>
+  )
+}
+
+function InstallAppContent() {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-3 bg-[#eef6ff] border border-[#cfe3ff] rounded-2xl p-3">
+        <img src="/images/icon-192.png" alt="EDP Hydropower" className="w-12 h-12 rounded-xl shadow-sm shrink-0" />
+        <div>
+          <div className="text-[14px] font-extrabold text-[#0b1b3a]">EDP Hydropower</div>
+          <div className="text-[11.5px] text-slate-600">Install on your phone for full-screen native app experience</div>
+        </div>
+      </div>
+
+      <div className="bg-slate-50 rounded-xl p-3 space-y-1.5 text-[12.5px] text-slate-700">
+        <div className="font-extrabold text-[#0055dd]">Android (Chrome):</div>
+        <ol className="list-decimal list-inside space-y-1 text-[12px]">
+          <li>Tap the <b>3-dots menu (⋮)</b> at the top-right of Chrome.</li>
+          <li>Tap <b>&quot;Install app&quot;</b> or <b>&quot;Add to Home screen&quot;</b>.</li>
+          <li>Tap <b>Install</b> — it opens full-screen like a real app!</li>
+        </ol>
+      </div>
+
+      <div className="bg-slate-50 rounded-xl p-3 space-y-1.5 text-[12.5px] text-slate-700">
+        <div className="font-extrabold text-[#0055dd]">iPhone / iPad (Safari):</div>
+        <ol className="list-decimal list-inside space-y-1 text-[12px]">
+          <li>Tap the <b>Share</b> icon at the bottom of Safari.</li>
+          <li>Select <b>&quot;Add to Home Screen&quot;</b>.</li>
+          <li>Tap <b>Add</b> to place the app icon on your home screen.</li>
+        </ol>
+      </div>
     </div>
   )
 }

@@ -1,8 +1,19 @@
 import './globals.css'
+import PwaRegistrar from '@/components/PwaRegistrar'
 
 export const metadata = {
   title: 'EDP Hydropower - Powering Life, Enriching Future',
   description: 'EDP Hydropower mobile-first platform built with Next.js and MongoDB.',
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'EDP Hydropower',
+  },
+  icons: {
+    icon: '/images/icon-192.png',
+    apple: '/images/icon-192.png',
+  },
 }
 
 export const viewport = {
@@ -25,6 +36,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
+        <PwaRegistrar />
         <div className="mobile-shell">{children}</div>
       </body>
     </html>

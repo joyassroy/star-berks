@@ -32,6 +32,7 @@ export default function AccountScreen({
   settings = {},
   onNavigate,
   onOpenModal,
+  onInstallApp,
   onRefresh,
   onLogout,
   showToast,
@@ -252,7 +253,7 @@ export default function AccountScreen({
           iconColor="#0b69ff"
           iconBg="#e6f0ff"
           label={t(lang, 'downloadApp')}
-          onClick={() => showToast('App download link ready! Add to Home Screen for instant app experience.', 'success')}
+          onClick={() => (onInstallApp ? onInstallApp() : onOpenModal('install'))}
         />
       </div>
 

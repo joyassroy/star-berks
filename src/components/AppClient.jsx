@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useEffect } from 'react'
 import AuthScreen from './screens/AuthScreen'
 import HomeScreen from './screens/HomeScreen'
 import StartPowerScreen from './screens/StartPowerScreen'
@@ -37,6 +37,46 @@ export default function AppClient({
   const [screen, setScreen] = useState('home')
   const [modal, setModal] = useState(null)
   const [toast, setToast] = useState(null)
+  const [installPrompt, setInstallPrompt] = useState(null)
+
+  useEffect(() => {
+    const onBeforeInstall = (e) => {
+      e.preventDefault()
+      setInstallPrompt(e)
+    }
+    const onInstalled = () => {
+      setInstallPrompt(null)
+      setToast({ message: 'EDP Hydropower app installed!', type: 'success' })
+      setTimeout(() => setToast(null), 3000)
+    }
+    window.addEventListener('beforeinstallprompt', onBeforeInstall)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
+  const handleInstallApp = useCallback(async () => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches) {
+      showToast('App is already installed on your device!')
+      return
+    }
+    if (installPrompt) {
+      try {
+        installPrompt.prompt()
+        const choice = await installPrompt.userChoice
+        if (choice?.outcome === 'accepted') {
+          showToast('Installing EDP Hydropower app...')
+          setInstallPrompt(null)
+        }
+        return
+      } catch {
+        // Fall through to manual guide modal
+      }
+    }
+    setModal('install')
+  }, [installPrompt, showToast])
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type })
@@ -133,6 +173,7 @@ export default function AppClient({
           settings={settings}
           onNavigate={setScreen}
           onOpenModal={setModal}
+          onInstallApp={handleInstallApp}
           onRefresh={refreshMe}
           onLogout={handleLogout}
           showToast={showToast}
