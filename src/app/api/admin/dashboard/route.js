@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getDb, getSiteConfig } from '@/lib/db'
+import { getMongoDb, getSiteConfig, stripMongoId, round2 } from '@/lib/mongo'
 
 export async function GET() {
   const admin = await getAdminSession()
@@ -8,79 +8,73 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const db = getDb()
-  const users = db
-    .prepare(
-      `SELECT u.id, u.uid, u.name, u.phone, u.vip_level, u.balance, u.recharge_total,
-              u.total_income, u.today_income, u.refer_code, u.language,
-              (CASE WHEN u.withdraw_password_hash IS NOT NULL THEN 1 ELSE 0 END) AS has_withdraw_password,
-              w.wallet_type, w.account_address AS wallet_address, u.created_at
-       FROM users u
-       LEFT JOIN bound_wallets w ON w.user_id = u.id
-       ORDER BY u.id DESC`
-    )
-    .all()
-    .map((r) => ({ ...r }))
+  const db = await getMongoDb()
+  const [rawUsers, rawWallets, rawDeposits, rawWithdrawals, rawPayments, rawPlans, rawNotices, rawGifts, config] =
+    await Promise.all([
+      db.collection('users').find({}).sort({ id: -1 }).toArray(),
+      db.collection('bound_wallets').find({}).toArray(),
+      db.collection('deposits').find({}).sort({ id: -1 }).toArray(),
+      db.collection('withdrawals').find({}).sort({ id: -1 }).toArray(),
+      db.collection('payment_methods').find({}).sort({ id: 1 }).toArray(),
+      db.collection('equipment_plans').find({}).sort({ level: 1 }).toArray(),
+      db.collection('notices').find({}).sort({ id: -1 }).toArray(),
+      db.collection('gift_codes').find({}).toArray(),
+      getSiteConfig(db),
+    ])
 
-  const deposits = db
-    .prepare(
-      `SELECT d.*, u.name AS user_name, u.phone AS user_phone
-       FROM deposits d
-       LEFT JOIN users u ON u.id = d.user_id
-       ORDER BY d.id DESC`
-    )
-    .all()
-    .map((r) => ({ ...r }))
+  const userMap = new Map(rawUsers.map((u) => [Number(u.id), u]))
+  const walletMap = new Map(rawWallets.map((w) => [Number(w.user_id), w]))
 
-  const withdrawals = db
-    .prepare(
-      `SELECT w.*, u.name AS user_name, u.phone AS user_phone
-       FROM withdrawals w
-       LEFT JOIN users u ON u.id = w.user_id
-       ORDER BY w.id DESC`
-    )
-    .all()
-    .map((r) => ({ ...r }))
+  const users = rawUsers.map((u) => {
+    const w = walletMap.get(Number(u.id))
+    return {
+      id: u.id,
+      uid: u.uid,
+      name: u.name,
+      phone: u.phone,
+      vip_level: u.vip_level,
+      balance: u.balance,
+      recharge_total: u.recharge_total,
+      total_income: u.total_income,
+      today_income: u.today_income,
+      refer_code: u.refer_code,
+      language: u.language || 'English',
+      has_withdraw_password: u.withdraw_password_hash ? 1 : 0,
+      wallet_type: w?.wallet_type || null,
+      wallet_address: w?.account_address || null,
+      created_at: u.created_at,
+    }
+  })
 
-  const allPaymentMethods = db
-    .prepare('SELECT * FROM payment_methods ORDER BY id ASC')
-    .all()
-    .map((r) => ({ ...r }))
+  const deposits = rawDeposits.map((d) => {
+    const u = userMap.get(Number(d.user_id))
+    return { ...stripMongoId(d), user_name: u?.name || 'User', user_phone: u?.phone || '' }
+  })
 
-  const plans = db
-    .prepare('SELECT * FROM equipment_plans ORDER BY level ASC')
-    .all()
-    .map((r) => ({ ...r }))
+  const withdrawals = rawWithdrawals.map((w) => {
+    const u = userMap.get(Number(w.user_id))
+    return { ...stripMongoId(w), user_name: u?.name || 'User', user_phone: u?.phone || '' }
+  })
 
-  const notices = db
-    .prepare('SELECT * FROM notices ORDER BY id DESC')
-    .all()
-    .map((r) => ({ ...r }))
-
-  const giftCodes = db
-    .prepare('SELECT * FROM gift_codes')
-    .all()
-    .map((r) => ({ ...r }))
-
-  const { settings } = getSiteConfig(db)
+  const paymentMethods = rawPayments.map(stripMongoId)
 
   return NextResponse.json({
     admin,
     stats: {
       totalUsers: users.length,
       vipUsers: users.filter((u) => Number(u.vip_level) > 0).length,
-      totalBalance: Number(users.reduce((s, u) => s + Number(u.balance || 0), 0).toFixed(2)),
+      totalBalance: round2(users.reduce((s, u) => s + Number(u.balance || 0), 0)),
       pendingDeposits: deposits.filter((d) => d.status === 'Pending').length,
       pendingWithdrawals: withdrawals.filter((w) => w.status === 'Pending').length,
-      activePayments: allPaymentMethods.filter((p) => Number(p.is_active) === 1).length,
+      activePayments: paymentMethods.filter((p) => Number(p.is_active) === 1).length,
     },
     users,
     deposits,
     withdrawals,
-    paymentMethods: allPaymentMethods,
-    settings,
-    plans,
-    notices,
-    giftCodes,
+    paymentMethods,
+    settings: config.settings,
+    plans: rawPlans.map(stripMongoId),
+    notices: rawNotices.map(stripMongoId),
+    giftCodes: rawGifts.map(stripMongoId),
   })
 }

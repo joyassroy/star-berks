@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getDb, getSiteConfig } from '@/lib/db'
+import { getMongoDb, getSiteConfig, round2 } from '@/lib/mongo'
 
 export async function PATCH(req) {
   const admin = await getAdminSession()
@@ -11,21 +11,26 @@ export async function PATCH(req) {
     const id = Number(body.id)
     const status = body.status === 'Completed' ? 'Completed' : 'Rejected'
 
-    const db = getDb()
-    const withdrawal = db.prepare('SELECT * FROM withdrawals WHERE id = ?').get(id)
+    const db = await getMongoDb()
+    const withdrawal = await db.collection('withdrawals').findOne({ id })
     if (!withdrawal) return NextResponse.json({ error: 'Withdrawal not found.' }, { status: 404 })
-
     if (withdrawal.status !== 'Pending') {
       return NextResponse.json({ error: 'Withdrawal has already been processed.' }, { status: 400 })
     }
 
-    db.prepare('UPDATE withdrawals SET status = ? WHERE id = ?').run(status, id)
+    await db.collection('withdrawals').updateOne({ id }, { $set: { status } })
 
     if (status === 'Rejected') {
-      const { settings } = getSiteConfig(db)
+      const { settings } = await getSiteConfig(db)
       const rate = Number(settings.usdt_rate || 127)
       const refundBdt = withdrawal.currency === 'USD' ? Number(withdrawal.amount) * rate : Number(withdrawal.amount)
-      db.prepare('UPDATE users SET balance = ROUND(balance + ?, 2) WHERE id = ?').run(refundBdt, withdrawal.user_id)
+      const user = await db.collection('users').findOne({ id: Number(withdrawal.user_id) })
+      if (user) {
+        await db.collection('users').updateOne(
+          { id: Number(withdrawal.user_id) },
+          { $set: { balance: round2(Number(user.balance) + refundBdt) } }
+        )
+      }
     }
 
     return NextResponse.json({ ok: true })

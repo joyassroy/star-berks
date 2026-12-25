@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getDb } from '@/lib/db'
+import { getMongoDb } from '@/lib/mongo'
 
 export async function PATCH(req) {
   const admin = await getAdminSession()
@@ -17,10 +17,11 @@ export async function PATCH(req) {
       return NextResponse.json({ error: 'Invalid equipment plan values.' }, { status: 400 })
     }
 
-    const db = getDb()
-    db.prepare(
-      'UPDATE equipment_plans SET daily_income = ?, cash_pledge = ?, upgrade_bonus = ? WHERE id = ?'
-    ).run(dailyIncome, cashPledge, upgradeBonus, id)
+    const db = await getMongoDb()
+    await db.collection('equipment_plans').updateOne(
+      { id },
+      { $set: { daily_income: dailyIncome, cash_pledge: cashPledge, upgrade_bonus: upgradeBonus } }
+    )
 
     return NextResponse.json({ ok: true })
   } catch (err) {

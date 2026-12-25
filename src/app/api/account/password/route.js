@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth'
-import { getDb, hashPassword, verifyPassword } from '@/lib/db'
+import { getMongoDb, hashPassword, verifyPassword } from '@/lib/mongo'
 
 export async function POST(req) {
   try {
@@ -16,24 +16,25 @@ export async function POST(req) {
       return NextResponse.json({ error: 'New password must be at least 6 characters.' }, { status: 400 })
     }
 
-    const db = getDb()
-    const dbUser = db
-      .prepare('SELECT password_hash, withdraw_password_hash FROM users WHERE id = ?')
-      .get(user.id)
+    const db = await getMongoDb()
+    const dbUser = await db.collection('users').findOne({ id: Number(user.id) })
 
     if (type === 'login') {
       if (!verifyPassword(currentPassword, dbUser.password_hash)) {
         return NextResponse.json({ error: 'Current login password is incorrect.' }, { status: 403 })
       }
-      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(newPassword), user.id)
+      await db.collection('users').updateOne(
+        { id: Number(user.id) },
+        { $set: { password_hash: hashPassword(newPassword) } }
+      )
       return NextResponse.json({ ok: true, message: 'Login password updated successfully.' })
     } else {
       if (dbUser.withdraw_password_hash && !verifyPassword(currentPassword, dbUser.withdraw_password_hash)) {
         return NextResponse.json({ error: 'Current withdrawal password is incorrect.' }, { status: 403 })
       }
-      db.prepare('UPDATE users SET withdraw_password_hash = ? WHERE id = ?').run(
-        hashPassword(newPassword),
-        user.id
+      await db.collection('users').updateOne(
+        { id: Number(user.id) },
+        { $set: { withdraw_password_hash: hashPassword(newPassword) } }
       )
       return NextResponse.json({ ok: true, message: 'Withdrawal password saved successfully.' })
     }

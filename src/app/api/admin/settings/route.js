@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getDb } from '@/lib/db'
+import { getMongoDb } from '@/lib/mongo'
 
 const ALLOWED_KEYS = [
   'telegram_support',
@@ -19,14 +19,15 @@ export async function PATCH(req) {
 
   try {
     const body = await req.json()
-    const db = getDb()
-    const stmt = db.prepare(
-      'INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
-    )
+    const db = await getMongoDb()
 
     for (const key of ALLOWED_KEYS) {
       if (body[key] !== undefined) {
-        stmt.run(key, String(body[key]).trim())
+        await db.collection('site_settings').updateOne(
+          { key },
+          { $set: { key, value: String(body[key]).trim() } },
+          { upsert: true }
+        )
       }
     }
 

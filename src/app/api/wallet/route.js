@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth'
-import { getDb, formatTimestamp, maskAddress } from '@/lib/db'
+import { getMongoDb, getNextId, formatTimestamp, maskAddress } from '@/lib/mongo'
 
 export async function POST(req) {
   try {
     const user = await getSessionUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const db = getDb()
-    const existing = db.prepare('SELECT id FROM bound_wallets WHERE user_id = ?').get(user.id)
+    const db = await getMongoDb()
+    const existing = await db.collection('bound_wallets').findOne({ user_id: Number(user.id) })
     if (existing) {
       return NextResponse.json(
         { error: 'Account details can only be bound once. Contact admin to modify.' },
@@ -27,15 +27,20 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Enter a valid account number or USDT address.' }, { status: 400 })
     }
 
+    const id = await getNextId(db, 'bound_wallets')
     const now = formatTimestamp()
-    const res = db
-      .prepare('INSERT INTO bound_wallets (user_id, wallet_type, account_address, created_at) VALUES (?, ?, ?, ?)')
-      .run(user.id, walletType, accountAddress, now)
+    await db.collection('bound_wallets').insertOne({
+      id,
+      user_id: Number(user.id),
+      wallet_type: walletType,
+      account_address: accountAddress,
+      created_at: now,
+    })
 
     return NextResponse.json({
       ok: true,
       boundWallet: {
-        id: Number(res.lastInsertRowid),
+        id,
         walletType,
         accountAddress,
         maskedAddress: maskAddress(accountAddress, walletType),

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getDb, getSiteConfig, formatTimestamp } from '@/lib/db'
+import { getMongoDb, getNextId, getSiteConfig, formatTimestamp, round2 } from '@/lib/mongo'
 
 export async function PATCH(req) {
   const admin = await getAdminSession()
@@ -11,28 +11,42 @@ export async function PATCH(req) {
     const id = Number(body.id)
     const status = body.status === 'Success' ? 'Success' : 'Rejected'
 
-    const db = getDb()
-    const deposit = db.prepare('SELECT * FROM deposits WHERE id = ?').get(id)
+    const db = await getMongoDb()
+    const deposit = await db.collection('deposits').findOne({ id })
     if (!deposit) return NextResponse.json({ error: 'Deposit not found.' }, { status: 404 })
-
     if (deposit.status !== 'Pending') {
       return NextResponse.json({ error: 'Deposit has already been processed.' }, { status: 400 })
     }
 
-    db.prepare('UPDATE deposits SET status = ? WHERE id = ?').run(status, id)
+    await db.collection('deposits').updateOne({ id }, { $set: { status } })
 
     if (status === 'Success') {
-      const { settings } = getSiteConfig(db)
+      const { settings } = await getSiteConfig(db)
       const rate = Number(settings.usdt_rate || 127)
       const bdtCredit = deposit.currency === 'USD' ? Number(deposit.amount) * rate : Number(deposit.amount)
+      const user = await db.collection('users').findOne({ id: Number(deposit.user_id) })
 
-      db.prepare(
-        'UPDATE users SET balance = ROUND(balance + ?, 2), recharge_total = ROUND(recharge_total + ?, 2) WHERE id = ?'
-      ).run(bdtCredit, bdtCredit, deposit.user_id)
+      if (user) {
+        await db.collection('users').updateOne(
+          { id: Number(deposit.user_id) },
+          {
+            $set: {
+              balance: round2(Number(user.balance) + bdtCredit),
+              recharge_total: round2(Number(user.recharge_total) + bdtCredit),
+            },
+          }
+        )
+      }
 
-      db.prepare(
-        'INSERT INTO user_records (user_id, title, category, amount, created_at) VALUES (?, ?, ?, ?, ?)'
-      ).run(deposit.user_id, `Deposit Approved (${deposit.method})`, 'Income', bdtCredit, formatTimestamp())
+      const recId = await getNextId(db, 'user_records')
+      await db.collection('user_records').insertOne({
+        id: recId,
+        user_id: Number(deposit.user_id),
+        title: `Deposit Approved (${deposit.method})`,
+        category: 'Income',
+        amount: bdtCredit,
+        created_at: formatTimestamp(),
+      })
     }
 
     return NextResponse.json({ ok: true })

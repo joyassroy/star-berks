@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getDb, hashPassword, verifyPassword, formatTimestamp } from '@/lib/db'
+import { getMongoDb, hashPassword, verifyPassword, formatTimestamp } from '@/lib/mongo'
 
 export async function PATCH(req) {
   const admin = await getAdminSession()
@@ -16,31 +16,21 @@ export async function PATCH(req) {
       return NextResponse.json({ error: 'Username must be at least 3 characters.' }, { status: 400 })
     }
 
-    const db = getDb()
-    const dbAdmin = db.prepare('SELECT * FROM admins WHERE id = ?').get(admin.id)
+    const db = await getMongoDb()
+    const dbAdmin = await db.collection('admins').findOne({ id: Number(admin.id) })
     if (!dbAdmin || !verifyPassword(currentPassword, dbAdmin.password_hash)) {
       return NextResponse.json({ error: 'Current admin password is incorrect.' }, { status: 403 })
     }
 
-    const now = formatTimestamp()
+    const updates = { username: newUsername, updated_at: formatTimestamp() }
     if (newPassword) {
       if (newPassword.length < 6) {
         return NextResponse.json({ error: 'New password must be at least 6 characters.' }, { status: 400 })
       }
-      db.prepare('UPDATE admins SET username = ?, password_hash = ?, updated_at = ? WHERE id = ?').run(
-        newUsername,
-        hashPassword(newPassword),
-        now,
-        admin.id
-      )
-    } else {
-      db.prepare('UPDATE admins SET username = ?, updated_at = ? WHERE id = ?').run(
-        newUsername,
-        now,
-        admin.id
-      )
+      updates.password_hash = hashPassword(newPassword)
     }
 
+    await db.collection('admins').updateOne({ id: Number(admin.id) }, { $set: updates })
     return NextResponse.json({ ok: true, username: newUsername })
   } catch (err) {
     console.error('Admin account update error:', err)

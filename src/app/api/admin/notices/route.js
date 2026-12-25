@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getDb, formatTimestamp } from '@/lib/db'
+import { getMongoDb, getNextId, formatTimestamp } from '@/lib/mongo'
 
 export async function POST(req) {
   const admin = await getAdminSession()
@@ -12,12 +12,14 @@ export async function POST(req) {
     const text = String(body.body || '').trim()
     if (!title || !text) return NextResponse.json({ error: 'Title and body are required.' }, { status: 400 })
 
-    const db = getDb()
-    db.prepare('INSERT INTO notices (title, body, created_at) VALUES (?, ?, ?)').run(
+    const db = await getMongoDb()
+    const id = await getNextId(db, 'notices')
+    await db.collection('notices').insertOne({
+      id,
       title,
-      text,
-      formatTimestamp()
-    )
+      body: text,
+      created_at: formatTimestamp(),
+    })
     return NextResponse.json({ ok: true })
   } catch {
     return NextResponse.json({ error: 'Failed to create notice.' }, { status: 500 })
@@ -32,7 +34,7 @@ export async function DELETE(req) {
   const id = Number(searchParams.get('id'))
   if (!id) return NextResponse.json({ error: 'Missing id.' }, { status: 400 })
 
-  const db = getDb()
-  db.prepare('DELETE FROM notices WHERE id = ?').run(id)
+  const db = await getMongoDb()
+  await db.collection('notices').deleteOne({ id })
   return NextResponse.json({ ok: true })
 }

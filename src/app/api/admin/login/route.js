@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getDb, verifyPassword } from '@/lib/db'
+import { getMongoDb, verifyPassword } from '@/lib/mongo'
 import { createAdminSession, ADMIN_SESSION_COOKIE } from '@/lib/adminAuth'
 
 export async function POST(req) {
@@ -12,8 +12,8 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Enter admin username and password.' }, { status: 400 })
     }
 
-    const db = getDb()
-    const admin = db.prepare('SELECT id, username, password_hash FROM admins WHERE username = ?').get(username)
+    const db = await getMongoDb()
+    const admin = await db.collection('admins').findOne({ username })
     if (!admin || !verifyPassword(password, admin.password_hash)) {
       return NextResponse.json({ error: 'Invalid admin credentials.' }, { status: 401 })
     }

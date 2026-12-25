@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getDb } from '@/lib/db'
+import { getMongoDb } from '@/lib/mongo'
 
 export async function POST(req) {
   const admin = await getAdminSession()
@@ -16,10 +16,12 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Valid code and positive amount required.' }, { status: 400 })
     }
 
-    const db = getDb()
-    db.prepare(
-      'INSERT INTO gift_codes (code, amount, description) VALUES (?, ?, ?) ON CONFLICT(code) DO UPDATE SET amount = excluded.amount, description = excluded.description'
-    ).run(code, amount, description)
+    const db = await getMongoDb()
+    await db.collection('gift_codes').updateOne(
+      { code },
+      { $set: { code, amount, description } },
+      { upsert: true }
+    )
 
     return NextResponse.json({ ok: true })
   } catch {
@@ -35,7 +37,7 @@ export async function DELETE(req) {
   const code = String(searchParams.get('code') || '').trim().toUpperCase()
   if (!code) return NextResponse.json({ error: 'Missing code.' }, { status: 400 })
 
-  const db = getDb()
-  db.prepare('DELETE FROM gift_codes WHERE code = ?').run(code)
+  const db = await getMongoDb()
+  await db.collection('gift_codes').deleteOne({ code })
   return NextResponse.json({ ok: true })
 }

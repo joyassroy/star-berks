@@ -1,20 +1,19 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth'
-import { getDb, formatTimestamp } from '@/lib/db'
+import { getMongoDb, getNextId, formatTimestamp, round2 } from '@/lib/mongo'
 
 export async function POST() {
   try {
     const user = await getSessionUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const db = getDb()
-    const dbUser = db
-      .prepare('SELECT vip_level, last_power_at FROM users WHERE id = ?')
-      .get(user.id)
+    const db = await getMongoDb()
+    const dbUser = await db.collection('users').findOne({ id: Number(user.id) })
+    if (!dbUser) return NextResponse.json({ error: 'User not found.' }, { status: 404 })
 
     const now = new Date()
     const todayStr = now.toISOString().slice(0, 10)
-    if (dbUser.last_power_at && dbUser.last_power_at.slice(0, 10) === todayStr) {
+    if (dbUser.last_power_at && String(dbUser.last_power_at).slice(0, 10) === todayStr) {
       return NextResponse.json(
         { error: 'Today power session is already completed. Come back tomorrow!' },
         { status: 400 }
@@ -22,26 +21,33 @@ export async function POST() {
     }
 
     let reward = 0.67
-    if (dbUser.vip_level > 0) {
-      const plan = db
-        .prepare('SELECT daily_income FROM equipment_plans WHERE level = ?')
-        .get(dbUser.vip_level)
-      if (plan) reward = plan.daily_income
+    if (Number(dbUser.vip_level) > 0) {
+      const plan = await db.collection('equipment_plans').findOne({ level: Number(dbUser.vip_level) })
+      if (plan) reward = Number(plan.daily_income)
     }
 
     const timestamp = formatTimestamp(now)
-    db.prepare(
-      `UPDATE users
-       SET balance = ROUND(balance + ?, 2),
-           total_income = ROUND(total_income + ?, 2),
-           today_income = ROUND(today_income + ?, 2),
-           last_power_at = ?
-       WHERE id = ?`
-    ).run(reward, reward, reward, timestamp, user.id)
+    await db.collection('users').updateOne(
+      { id: Number(user.id) },
+      {
+        $set: {
+          balance: round2(Number(dbUser.balance) + reward),
+          total_income: round2(Number(dbUser.total_income) + reward),
+          today_income: round2(Number(dbUser.today_income) + reward),
+          last_power_at: timestamp,
+        },
+      }
+    )
 
-    db.prepare(
-      'INSERT INTO user_records (user_id, title, category, amount, created_at) VALUES (?, ?, ?, ?, ?)'
-    ).run(user.id, `Start Power Reward (VIP${dbUser.vip_level})`, 'Power', reward, timestamp)
+    const recId = await getNextId(db, 'user_records')
+    await db.collection('user_records').insertOne({
+      id: recId,
+      user_id: Number(user.id),
+      title: `Start Power Reward (VIP${dbUser.vip_level})`,
+      category: 'Power',
+      amount: reward,
+      created_at: timestamp,
+    })
 
     return NextResponse.json({ ok: true, reward })
   } catch (err) {

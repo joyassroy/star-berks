@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 import { cookies } from 'next/headers'
-import { getDb, maskAddress } from './db'
+import { getMongoDb, maskAddress } from './mongo'
 
 export const SESSION_COOKIE = 'jexo_session'
 
@@ -22,9 +22,7 @@ export function createSession(userId) {
   return `${encoded}.${sig}`
 }
 
-export function deleteSession() {
-  // Stateless signed cookie: cleared via res.cookies.delete()
-}
+export function deleteSession() {}
 
 function verifyUserToken(token) {
   if (!token || typeof token !== 'string' || !token.includes('.')) return null
@@ -53,27 +51,29 @@ export async function getSessionUser() {
   const payload = verifyUserToken(token)
   if (!payload) return null
 
-  const db = getDb()
-  const row = db
-    .prepare(
-      `SELECT id, uid, name, phone, vip_level, balance, recharge_total,
-              total_income, today_income, refer_code, referred_by,
-              language, avatar, last_power_at, created_at,
-              (CASE WHEN withdraw_password_hash IS NOT NULL THEN 1 ELSE 0 END) AS has_withdraw_password
-       FROM users
-       WHERE id = ?`
-    )
-    .get(payload.id)
-
+  const db = await getMongoDb()
+  const row = await db.collection('users').findOne({ id: Number(payload.id) })
   if (!row) return null
 
-  const wallet = db
-    .prepare('SELECT id, wallet_type, account_address, created_at FROM bound_wallets WHERE user_id = ?')
-    .get(row.id)
+  const wallet = await db.collection('bound_wallets').findOne({ user_id: Number(row.id) })
 
   return {
-    ...row,
-    hasWithdrawPassword: Boolean(row.has_withdraw_password),
+    id: row.id,
+    uid: row.uid,
+    name: row.name,
+    phone: row.phone,
+    vip_level: row.vip_level,
+    balance: row.balance,
+    recharge_total: row.recharge_total,
+    total_income: row.total_income,
+    today_income: row.today_income,
+    refer_code: row.refer_code,
+    referred_by: row.referred_by || null,
+    language: row.language || 'English',
+    avatar: row.avatar || '/images/avatar.jpg',
+    last_power_at: row.last_power_at || null,
+    created_at: row.created_at,
+    hasWithdrawPassword: Boolean(row.withdraw_password_hash),
     boundWallet: wallet
       ? {
           id: wallet.id,

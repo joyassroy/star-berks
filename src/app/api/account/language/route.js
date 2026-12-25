@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSessionUser } from '@/lib/auth'
-import { getDb } from '@/lib/db'
+import { getMongoDb } from '@/lib/mongo'
 
 export async function POST(req) {
   try {
@@ -9,8 +9,8 @@ export async function POST(req) {
 
     const body = await req.json()
     const language = body.language === 'বাংলা' ? 'বাংলা' : 'English'
-    const db = getDb()
-    db.prepare('UPDATE users SET language = ? WHERE id = ?').run(language, user.id)
+    const db = await getMongoDb()
+    await db.collection('users').updateOne({ id: Number(user.id) }, { $set: { language } })
     return NextResponse.json({ ok: true, language })
   } catch {
     return NextResponse.json({ error: 'Failed to update language.' }, { status: 500 })

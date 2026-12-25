@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getDb, formatTimestamp } from '@/lib/db'
+import { getMongoDb, getNextId, formatTimestamp } from '@/lib/mongo'
 
 export async function POST(req) {
   const admin = await getAdminSession()
@@ -18,10 +18,17 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Label and account number/address are required.' }, { status: 400 })
     }
 
-    const db = getDb()
-    db.prepare(
-      'INSERT INTO payment_methods (method, label, account_value, channel, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?)'
-    ).run(method, label, accountValue, channel, isActive, formatTimestamp())
+    const db = await getMongoDb()
+    const id = await getNextId(db, 'payment_methods')
+    await db.collection('payment_methods').insertOne({
+      id,
+      method,
+      label,
+      account_value: accountValue,
+      channel,
+      is_active: isActive,
+      created_at: formatTimestamp(),
+    })
 
     return NextResponse.json({ ok: true })
   } catch (err) {
@@ -47,10 +54,11 @@ export async function PATCH(req) {
       return NextResponse.json({ error: 'Missing required payment fields.' }, { status: 400 })
     }
 
-    const db = getDb()
-    db.prepare(
-      'UPDATE payment_methods SET method = ?, label = ?, account_value = ?, channel = ?, is_active = ? WHERE id = ?'
-    ).run(method, label, accountValue, channel, isActive, id)
+    const db = await getMongoDb()
+    await db.collection('payment_methods').updateOne(
+      { id },
+      { $set: { method, label, account_value: accountValue, channel, is_active: isActive } }
+    )
 
     return NextResponse.json({ ok: true })
   } catch (err) {
@@ -68,8 +76,8 @@ export async function DELETE(req) {
     const id = Number(searchParams.get('id'))
     if (!id) return NextResponse.json({ error: 'Missing id.' }, { status: 400 })
 
-    const db = getDb()
-    db.prepare('DELETE FROM payment_methods WHERE id = ?').run(id)
+    const db = await getMongoDb()
+    await db.collection('payment_methods').deleteOne({ id })
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error('Payment delete error:', err)

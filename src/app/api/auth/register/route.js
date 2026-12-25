@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import crypto from 'node:crypto'
-import { getDb, hashPassword, formatTimestamp } from '@/lib/db'
+import { getMongoDb, getNextId, hashPassword, formatTimestamp } from '@/lib/mongo'
 import { createSession, SESSION_COOKIE } from '@/lib/auth'
 import { normalizePhone } from '@/lib/i18n'
 
@@ -26,30 +26,47 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Passwords do not match.' }, { status: 400 })
     }
 
-    const db = getDb()
-    const existing = db.prepare('SELECT id FROM users WHERE phone = ?').get(phone)
+    const db = await getMongoDb()
+    const existing = await db.collection('users').findOne({ phone })
     if (existing) {
       return NextResponse.json({ error: 'Phone number is already registered.' }, { status: 409 })
     }
 
+    const userId = await getNextId(db, 'users')
     const randSuffix = Math.floor(1000000 + Math.random() * 8999999)
     const uid = `1 ${randSuffix}`
     const ownReferCode = `JEXO${crypto.randomInt(1000, 9999)}${String(randSuffix).slice(-2)}`
     const now = formatTimestamp()
 
-    const result = db
-      .prepare(
-        `INSERT INTO users (
-          uid, name, phone, password_hash, vip_level, balance, recharge_total,
-          total_income, today_income, refer_code, referred_by, language, avatar, created_at
-        ) VALUES (?, ?, ?, ?, 0, 50.00, 0, 50.00, 0, ?, ?, 'English', '/images/avatar.jpg', ?)`
-      )
-      .run(uid, name, phone, hashPassword(password), ownReferCode, referCode, now)
+    await db.collection('users').insertOne({
+      id: userId,
+      uid,
+      name,
+      phone,
+      password_hash: hashPassword(password),
+      withdraw_password_hash: null,
+      vip_level: 0,
+      balance: 50.0,
+      recharge_total: 0,
+      total_income: 50.0,
+      today_income: 0,
+      refer_code: ownReferCode,
+      referred_by: referCode,
+      language: 'English',
+      avatar: '/images/avatar.jpg',
+      last_power_at: null,
+      created_at: now,
+    })
 
-    const userId = Number(result.lastInsertRowid)
-    db.prepare(
-      'INSERT INTO user_records (user_id, title, category, amount, created_at) VALUES (?, ?, ?, ?, ?)'
-    ).run(userId, 'Registration Bonus', 'Bonus', 50.0, now)
+    const recId = await getNextId(db, 'user_records')
+    await db.collection('user_records').insertOne({
+      id: recId,
+      user_id: userId,
+      title: 'Registration Bonus',
+      category: 'Bonus',
+      amount: 50.0,
+      created_at: now,
+    })
 
     const token = createSession(userId)
     const res = NextResponse.json({ ok: true, uid })

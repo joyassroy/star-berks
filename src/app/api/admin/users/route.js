@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getDb, hashPassword, formatTimestamp } from '@/lib/db'
+import { getMongoDb, getNextId, hashPassword, formatTimestamp, round2 } from '@/lib/mongo'
 
 export async function PATCH(req) {
   const admin = await getAdminSession()
@@ -11,50 +11,53 @@ export async function PATCH(req) {
     const userId = Number(body.userId)
     if (!userId) return NextResponse.json({ error: 'Missing userId.' }, { status: 400 })
 
-    const db = getDb()
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId)
+    const db = await getMongoDb()
+    const user = await db.collection('users').findOne({ id: userId })
     if (!user) return NextResponse.json({ error: 'User not found.' }, { status: 404 })
 
-    const name = body.name !== undefined ? String(body.name).trim() : user.name
-    const phone = body.phone !== undefined ? String(body.phone).trim() : user.phone
-    const vipLevel = body.vip_level !== undefined ? Number(body.vip_level) : user.vip_level
-    const balance = body.balance !== undefined ? Number(body.balance) : user.balance
-    const rechargeTotal = body.recharge_total !== undefined ? Number(body.recharge_total) : user.recharge_total
-    const totalIncome = body.total_income !== undefined ? Number(body.total_income) : user.total_income
-    const todayIncome = body.today_income !== undefined ? Number(body.today_income) : user.today_income
-
-    db.prepare(
-      'UPDATE users SET name = ?, phone = ?, vip_level = ?, balance = ?, recharge_total = ?, total_income = ?, today_income = ? WHERE id = ?'
-    ).run(name, phone, vipLevel, balance, rechargeTotal, totalIncome, todayIncome, userId)
+    const updates = {
+      name: body.name !== undefined ? String(body.name).trim() : user.name,
+      phone: body.phone !== undefined ? String(body.phone).trim() : user.phone,
+      vip_level: body.vip_level !== undefined ? Number(body.vip_level) : user.vip_level,
+      balance: body.balance !== undefined ? round2(body.balance) : user.balance,
+      recharge_total: body.recharge_total !== undefined ? round2(body.recharge_total) : user.recharge_total,
+      total_income: body.total_income !== undefined ? round2(body.total_income) : user.total_income,
+      today_income: body.today_income !== undefined ? round2(body.today_income) : user.today_income,
+    }
 
     if (body.newLoginPassword && String(body.newLoginPassword).length >= 4) {
-      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(
-        hashPassword(String(body.newLoginPassword)),
-        userId
-      )
+      updates.password_hash = hashPassword(String(body.newLoginPassword))
     }
 
     if (body.newWithdrawPassword && String(body.newWithdrawPassword).length >= 4) {
-      db.prepare('UPDATE users SET withdraw_password_hash = ? WHERE id = ?').run(
-        hashPassword(String(body.newWithdrawPassword)),
-        userId
-      )
+      updates.withdraw_password_hash = hashPassword(String(body.newWithdrawPassword))
     }
 
+    await db.collection('users').updateOne({ id: userId }, { $set: updates })
+
     if (body.clearWallet) {
-      db.prepare('DELETE FROM bound_wallets WHERE user_id = ?').run(userId)
+      await db.collection('bound_wallets').deleteOne({ user_id: userId })
     } else if (body.wallet_type && body.wallet_address) {
-      const existingWallet = db.prepare('SELECT id FROM bound_wallets WHERE user_id = ?').get(userId)
+      const existingWallet = await db.collection('bound_wallets').findOne({ user_id: userId })
       if (existingWallet) {
-        db.prepare('UPDATE bound_wallets SET wallet_type = ?, account_address = ? WHERE user_id = ?').run(
-          String(body.wallet_type).trim(),
-          String(body.wallet_address).trim(),
-          userId
+        await db.collection('bound_wallets').updateOne(
+          { user_id: userId },
+          {
+            $set: {
+              wallet_type: String(body.wallet_type).trim(),
+              account_address: String(body.wallet_address).trim(),
+            },
+          }
         )
       } else {
-        db.prepare(
-          'INSERT INTO bound_wallets (user_id, wallet_type, account_address, created_at) VALUES (?, ?, ?, ?)'
-        ).run(userId, String(body.wallet_type).trim(), String(body.wallet_address).trim(), formatTimestamp())
+        const wId = await getNextId(db, 'bound_wallets')
+        await db.collection('bound_wallets').insertOne({
+          id: wId,
+          user_id: userId,
+          wallet_type: String(body.wallet_type).trim(),
+          account_address: String(body.wallet_address).trim(),
+          created_at: formatTimestamp(),
+        })
       }
     }
 

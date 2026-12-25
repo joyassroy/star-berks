@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 import { cookies } from 'next/headers'
-import { getDb } from './db'
+import { getMongoDb } from './mongo'
 
 export const ADMIN_SESSION_COOKIE = 'jexo_admin_session'
 
@@ -23,9 +23,7 @@ export function createAdminSession(adminId, username = 'admin') {
   return `${encoded}.${sig}`
 }
 
-export function deleteAdminSession() {
-  // Stateless signed cookie: cleared via res.cookies.delete()
-}
+export function deleteAdminSession() {}
 
 export function verifyAdminToken(token) {
   if (!token || typeof token !== 'string' || !token.includes('.')) return null
@@ -55,18 +53,14 @@ export async function getAdminSession() {
   if (!payload) return null
 
   try {
-    const db = getDb()
-    const row = db
-      .prepare('SELECT id, username, updated_at FROM admins WHERE id = ?')
-      .get(payload.id)
-    if (row) return { ...row }
+    const db = await getMongoDb()
+    const row = await db.collection('admins').findOne({ id: Number(payload.id) })
+    if (row) {
+      return { id: row.id, username: row.username, updated_at: row.updated_at || null }
+    }
   } catch {
-    // Fallback to verified signed token claims if DB lookup fails
+    // Fallback to verified signed claims
   }
 
-  return {
-    id: payload.id,
-    username: payload.username || 'admin',
-    updated_at: null,
-  }
+  return { id: payload.id, username: payload.username || 'admin', updated_at: null }
 }
