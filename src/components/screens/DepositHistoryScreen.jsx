@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
-import { SupportFloatButton } from '@/components/BrandAssets'
 
 export default function DepositHistoryScreen({ onBack, onOpenSupport }) {
   const [items, setItems] = useState([])
@@ -72,8 +71,6 @@ export default function DepositHistoryScreen({ onBack, onOpenSupport }) {
           })
         )}
       </div>
-
-      <SupportFloatButton onClick={onOpenSupport} />
     </div>
   )
 }

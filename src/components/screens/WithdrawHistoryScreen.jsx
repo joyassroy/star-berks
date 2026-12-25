@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
-import { SupportFloatButton } from '@/components/BrandAssets'
 
 export default function WithdrawHistoryScreen({ onBack, onOpenSupport }) {
   const [items, setItems] = useState([])
@@ -78,8 +77,6 @@ export default function WithdrawHistoryScreen({ onBack, onOpenSupport }) {
           </div>
         )}
       </div>
-
-      <SupportFloatButton onClick={onOpenSupport} />
     </div>
   )
 }

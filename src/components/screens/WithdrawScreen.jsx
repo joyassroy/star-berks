@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react'
 import { ChevronLeft, RefreshCw, Wallet, Lock, Eye, EyeOff, CheckCircle2 } from 'lucide-react'
-import { SupportFloatButton } from '@/components/BrandAssets'
 import { formatBDT } from '@/lib/i18n'
 
 const PRESETS = [200, 500, 2000, 5000, 10000, 15000, 20000, 25000]
@@ -223,8 +222,6 @@ export default function WithdrawScreen({
           </div>
         </div>
       </form>
-
-      <SupportFloatButton onClick={onOpenSupport} />
     </div>
   )
 }

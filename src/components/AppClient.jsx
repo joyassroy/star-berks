@@ -15,6 +15,7 @@ import RecordScreen from './screens/RecordScreen'
 import AccountModals from './AccountModals'
 import BottomNav from './BottomNav'
 import Toast from './Toast'
+import { SupportFloatButton } from './BrandAssets'
 
 export default function AppClient({
   initialUser,
@@ -175,6 +176,8 @@ export default function AppClient({
       {screen === 'record' && (
         <RecordScreen onBack={() => setScreen('account')} />
       )}
+
+      <SupportFloatButton onClick={() => setModal('support')} />
 
       {showBottomNav && (
         <BottomNav

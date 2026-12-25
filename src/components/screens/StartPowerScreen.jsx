@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react'
 import { ArrowLeft, LayoutGrid, CheckCircle2, Zap } from 'lucide-react'
-import { SupportFloatButton } from '@/components/BrandAssets'
 
 export default function StartPowerScreen({ user, plans, settings = {}, onBack, onRefresh, showToast, onOpenSupport }) {
   const [loading, setLoading] = useState(false)
@@ -100,7 +99,6 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
         </div>
       </div>
 
-      <SupportFloatButton onClick={onOpenSupport} />
     </div>
   )
 }

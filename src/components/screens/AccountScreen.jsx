@@ -25,7 +25,6 @@ import {
   Power,
   ChevronRight,
 } from 'lucide-react'
-import { SupportFloatButton } from '@/components/BrandAssets'
 import { formatBDT, t } from '@/lib/i18n'
 
 export default function AccountScreen({
@@ -357,8 +356,6 @@ export default function AccountScreen({
           {t(lang, 'logout')}
         </button>
       </div>
-
-      <SupportFloatButton onClick={() => onOpenModal('support')} />
     </div>
   )
 }

@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react'
 import { ChevronLeft, ChevronRight, Wallet, User, Plus, Lock, ShieldCheck } from 'lucide-react'
-import { SupportFloatButton } from '@/components/BrandAssets'
 
 const WALLET_OPTIONS = ['Nagad', 'bKash', 'USDT (TRC-20)', 'USDT (BEP-20)']
 
@@ -180,8 +179,6 @@ export default function WalletScreen({ user, onBack, onRefresh, showToast, onOpe
           </div>
         </div>
       </div>
-
-      <SupportFloatButton onClick={onOpenSupport} />
     </div>
   )
 }
