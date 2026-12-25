@@ -493,6 +493,12 @@ function DepositsTab({ deposits, onRefresh, showToast }) {
             <span className="text-amber-400 font-extrabold text-sm">{d.display_amount} · {d.method}</span>
             <span className="text-slate-500">{d.created_at}</span>
           </div>
+          {(d.txid || d.target_account) && (
+            <div className="text-[11px] text-slate-400 bg-slate-800/70 rounded-lg px-2.5 py-1.5 font-mono break-all">
+              {d.txid && <div>TxID: <span className="text-sky-300">{d.txid}</span></div>}
+              {d.target_account && <div>To: <span className="text-slate-300">{d.target_account}</span></div>}
+            </div>
+          )}
           {d.status === 'Pending' && (
             <div className="grid grid-cols-2 gap-2 pt-1.5">
               <button

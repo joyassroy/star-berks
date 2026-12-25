@@ -1,7 +1,27 @@
 'use client'
 
-import React, { useState } from 'react'
-import { ChevronLeft, RefreshCw, X, ChevronDown, ChevronUp, BookOpen, Wallet, Copy } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import {
+  ChevronLeft,
+  RefreshCw,
+  X,
+  ChevronDown,
+  ChevronUp,
+  BookOpen,
+  Wallet,
+  Copy,
+  Check,
+  Clock,
+  ShieldCheck,
+  Megaphone,
+  Lightbulb,
+  Send,
+  Smartphone,
+  List,
+  User,
+  CheckCircle2,
+  Globe,
+} from 'lucide-react'
 import { NagadIcon, BkashIcon, UsdtIcon } from '@/components/BrandAssets'
 import { formatBDT } from '@/lib/i18n'
 
@@ -31,6 +51,14 @@ const USD_PRESETS = [
 ]
 
 const RATE = 127
+const BDT_TIMER_SECONDS = 359 // 05:59
+const USDT_TIMER_SECONDS = 899 // 14:59
+
+function formatTimer(sec) {
+  const m = Math.floor(sec / 60)
+  const s = sec % 60
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
 
 export default function DepositScreen({
   user,
@@ -41,11 +69,18 @@ export default function DepositScreen({
   onSuccessHistory,
   showToast,
 }) {
+  const [step, setStep] = useState('select') // 'select' | 'checkout'
   const [method, setMethod] = useState('Nagad')
   const [bdtAmount, setBdtAmount] = useState('1000')
   const [usdAmount, setUsdAmount] = useState('10')
   const [showInstructions, setShowInstructions] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+
+  // Checkout state
+  const [selectedAccIndex, setSelectedAccIndex] = useState(0)
+  const [txid, setTxid] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [secondsLeft, setSecondsLeft] = useState(BDT_TIMER_SECONDS)
 
   const rate = Number(settings.usdt_rate || RATE)
   const isUsdt = method === 'USDT'
@@ -56,40 +91,324 @@ export default function DepositScreen({
   const activeAccounts = paymentMethods.filter(
     (p) => String(p.method).toLowerCase() === method.toLowerCase()
   )
-
-  function copyAccount(val, label) {
-    navigator.clipboard?.writeText(val).catch(() => {})
-    showToast(`${label} copied: ${val}`, 'success')
+  const currentAccount = activeAccounts[selectedAccIndex] || activeAccounts[0] || {
+    label: `${method} Official`,
+    account_value: isUsdt ? 'TX9aJexoGreenEnergyTRC20Wallet8899' : '01700-112233',
+    channel: isUsdt ? 'TRC20' : 'sendmoney',
   }
 
-  async function handleDeposit() {
+  useEffect(() => {
+    if (step !== 'checkout') return
+    if (secondsLeft <= 0) return
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [step, secondsLeft])
+
+  function handleProceedToCheckout() {
     const amount = isUsdt ? numericUsd : numericBdt
     if (!amount || amount <= 0) {
       showToast('Please enter a valid deposit amount.', 'error')
       return
     }
+    if (isUsdt && amount < 10) {
+      showToast('Minimum USDT deposit is $10.', 'error')
+      return
+    }
+    if (!isUsdt && amount < 100) {
+      showToast('Minimum deposit amount is ৳100.', 'error')
+      return
+    }
+    setSelectedAccIndex(0)
+    setTxid('')
+    setCopied(false)
+    setSecondsLeft(isUsdt ? USDT_TIMER_SECONDS : BDT_TIMER_SECONDS)
+    setStep('checkout')
+  }
+
+  function handleCopyAddress(val) {
+    navigator.clipboard?.writeText(val).catch(() => {})
+    setCopied(true)
+    showToast('Copied to clipboard!')
+    setTimeout(() => setCopied(false), 1800)
+  }
+
+  async function handleConfirmPayment(e) {
+    e.preventDefault()
+    if (secondsLeft <= 0) {
+      showToast('Payment session expired. Please try again.', 'error')
+      return
+    }
+    const cleanTxid = txid.trim()
+    if (!cleanTxid || cleanTxid.length < 4) {
+      showToast('Please enter a valid Transaction ID (TxID).', 'error')
+      return
+    }
+
     setSubmitting(true)
     try {
+      const amount = isUsdt ? numericUsd : numericBdt
       const res = await fetch('/api/deposit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ method, amount }),
+        body: JSON.stringify({
+          method,
+          amount,
+          txid: cleanTxid,
+          channel: currentAccount.channel,
+          target_account: currentAccount.account_value,
+        }),
       })
       const data = await res.json()
       if (!res.ok) {
         showToast(data.error || 'Deposit failed.', 'error')
         return
       }
-      showToast(`Deposit order created (${data.deposit.display_amount}) - Pending confirmation.`, 'success')
+      showToast('Deposit submitted successfully!')
       await onRefresh()
       onSuccessHistory()
     } catch {
-      showToast('Network error.', 'error')
+      showToast('Network error. Please try again.', 'error')
     } finally {
       setSubmitting(false)
     }
   }
 
+  // ===================== STEP 2: CHECKOUT PAGE WITH TIMER =====================
+  if (step === 'checkout') {
+    const expired = secondsLeft <= 0
+    const amountTitle = isUsdt ? `${numericUsd} USDT` : `BDT ${numericBdt.toLocaleString()}`
+    const dialCode = method.toLowerCase() === 'bkash' ? '*247#' : '*167#'
+    const upperMethod = method.toUpperCase()
+
+    return (
+      <div className="flex-1 flex flex-col bg-[#f5f8fd] pb-8">
+        {/* Top bar */}
+        <div className="bg-white h-13 px-3 flex items-center justify-between border-b border-slate-100 sticky top-0 z-20">
+          <button
+            type="button"
+            onClick={() => setStep('select')}
+            className="p-1.5 text-[#0e1c47] cursor-pointer"
+            aria-label="Back"
+          >
+            <ChevronLeft className="w-6 h-6" strokeWidth={2.4} />
+          </button>
+          <h1 className="text-[17px] font-bold text-[#0e1c47]">
+            {isUsdt ? 'USDT Payment' : `${method} Payment`}
+          </h1>
+          <div className="w-9" />
+        </div>
+
+        <form onSubmit={handleConfirmPayment} className="p-3.5 space-y-3.5">
+          {/* Amount & Countdown Timer Card */}
+          <div className="flex items-center justify-between gap-2 bg-white rounded-2xl p-3.5 shadow-card border border-blue-50">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-full bg-[#ebf4ff] text-[#0066ff] flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[22px] font-extrabold text-[#0b1b3a] leading-tight">
+                  {amountTitle}
+                </div>
+                <div className="text-[11.5px] font-medium text-slate-500 mt-0.5">
+                  Do not send less or more than this amount
+                </div>
+              </div>
+            </div>
+
+            <div
+              className={`px-3 py-2 rounded-xl flex items-center gap-1.5 font-extrabold text-[15px] tabular-nums shrink-0 border ${
+                expired
+                  ? 'bg-rose-50 text-rose-600 border-rose-200'
+                  : secondsLeft < 60
+                  ? 'bg-amber-50 text-amber-600 border-amber-200 animate-pulse'
+                  : 'bg-[#eef5ff] text-[#0066ff] border-[#d6e6ff]'
+              }`}
+            >
+              <Clock className="w-4 h-4" strokeWidth={2.4} />
+              {formatTimer(secondsLeft)}
+            </div>
+          </div>
+
+          {/* Warning Banner */}
+          <div className="bg-[#fff3ec] border border-[#ffdcc8] rounded-2xl px-3.5 py-3 flex items-start gap-2.5">
+            <Megaphone className="w-5 h-5 text-[#f97316] shrink-0 mt-0.5" />
+            <p className="text-[12.5px] font-semibold text-[#7c2d12] leading-snug">
+              If you change the transfer amount ({amountTitle}), your payment cannot be credited automatically.
+              {isUsdt && (
+                <span className="block mt-0.5 text-[11.5px] text-[#9a3412]">
+                  Estimated credit: ৳{convertedBdt.toLocaleString()} BDT (1 USD = {rate} BDT)
+                </span>
+              )}
+            </p>
+          </div>
+
+          {/* Wallet No / Address Card */}
+          <div className="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#ebf4ff] flex items-center justify-center shrink-0">
+                {isUsdt ? (
+                  <UsdtIcon size={28} variant="emerald" />
+                ) : (
+                  <Wallet className="w-5 h-5 text-[#0066ff]" fill="#60a5fa" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="text-[15px] font-extrabold text-[#0b1b3a]">
+                  {isUsdt ? 'Wallet Address' : 'Wallet No'}{' '}
+                  <span className="text-[#ef1427]">*</span>
+                </div>
+                <p className="text-[12px] text-slate-600 mt-0.5">
+                  {isUsdt ? (
+                    <>
+                      Send only <b className="text-[#0066ff]">USDT ({currentAccount.channel})</b> to this address
+                    </>
+                  ) : (
+                    <>
+                      This {upperMethod} number accepts{' '}
+                      <b className="text-[#0066ff] capitalize">{currentAccount.channel || 'Send Money'}</b> only
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {/* Multiple account selector pills if admin added 2-4 accounts */}
+            {activeAccounts.length > 1 && (
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {activeAccounts.map((acc, idx) => (
+                  <button
+                    key={acc.id || idx}
+                    type="button"
+                    onClick={() => setSelectedAccIndex(idx)}
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold shrink-0 border transition-colors cursor-pointer ${
+                      selectedAccIndex === idx
+                        ? 'bg-[#0066ff] text-white border-[#0066ff]'
+                        : 'bg-slate-50 text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    {acc.label} ({acc.channel})
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Account value + Copy button */}
+            <div className="flex items-center gap-2">
+              <div className="flex-1 bg-[#f1f5f9] border border-slate-200 rounded-xl px-3.5 h-[48px] flex items-center min-w-0">
+                <span className="text-[14px] font-extrabold text-[#0b1b3a] font-mono truncate select-all">
+                  {currentAccount.account_value}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopyAddress(currentAccount.account_value)}
+                className="w-[48px] h-[48px] rounded-xl bg-[#e9fbf0] border border-[#bbf7d0] text-[#059669] flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
+                aria-label="Copy address"
+              >
+                {copied ? <Check className="w-5 h-5" strokeWidth={2.6} /> : <Copy className="w-5 h-5" />}
+              </button>
+            </div>
+          </div>
+
+          {/* 4-Step Visual Instructions */}
+          <div>
+            <div className="flex items-center gap-2 mb-2.5 px-0.5">
+              <span className="w-1 h-4 rounded-full bg-[#0066ff]" />
+              <h2 className="text-[14.5px] font-extrabold text-[#0b1b3a]">
+                {isUsdt ? 'USDT Transfer Steps' : 'Send Money Steps'}
+              </h2>
+            </div>
+
+            <div className="bg-white rounded-2xl p-3.5 shadow-card border border-slate-100">
+              {isUsdt ? (
+                <div className="grid grid-cols-4 gap-1 text-center">
+                  <StepBox num="1" label="Open" sub="Crypto App" icon={Smartphone} />
+                  <StepBox num="2" label="Network" sub={currentAccount.channel || 'TRC20'} icon={Globe} />
+                  <StepBox num="3" label="Paste" sub="Addr & Amt" icon={Wallet} />
+                  <StepBox num="4" label="Copy" sub="TxID Hash" icon={CheckCircle2} green />
+                </div>
+              ) : (
+                <div className="grid grid-cols-4 gap-1 text-center">
+                  <StepBox num="1" label="Dial" sub={dialCode} icon={Smartphone} />
+                  <StepBox num="2" label="Select" sub="Send Money" icon={List} />
+                  <StepBox num="3" label="Enter" sub="No & Amount" icon={User} />
+                  <StepBox num="4" label="Confirm" sub="With PIN" icon={CheckCircle2} green />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Light-Blue Remember Tip */}
+          <div className="bg-[#eef6ff] border border-[#d6e8ff] rounded-2xl px-3.5 py-3 flex items-start gap-2.5">
+            <Lightbulb className="w-5 h-5 text-[#f59e0b] shrink-0 mt-0.5" fill="#fde68a" />
+            <p className="text-[12px] text-[#1e3a8a] leading-relaxed">
+              <b className="text-[#0055dd]">Remember:</b>{' '}
+              {isUsdt
+                ? `Always verify the network (${currentAccount.channel}) before sending USDT. Sending via the wrong network may result in permanent loss.`
+                : `First dial ${dialCode} and select Send Money, then enter the exact number and amount to complete your transaction.`}
+            </p>
+          </div>
+
+          {/* Required TxID Input */}
+          <div className="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-2.5">
+            <label className="text-[13.5px] font-extrabold text-[#0b1b3a] block">
+              {isUsdt ? 'Enter USDT TxID / Transaction Hash' : 'Enter Send Money TxID Number'}{' '}
+              <span className="text-[#0066ff]">(Required)</span>
+            </label>
+            <input
+              type="text"
+              value={txid}
+              onChange={(e) => setTxid(e.target.value)}
+              disabled={expired}
+              placeholder={isUsdt ? 'Paste your transaction hash (TxID)' : 'Enter Transaction ID (e.g. 9AB2CD3EFG)'}
+              className="w-full h-[46px] px-3.5 rounded-xl border border-slate-200 bg-[#f8fafc] outline-none focus:border-[#0066ff] text-[14px] font-semibold text-[#0b1b3a] placeholder:text-slate-400 disabled:opacity-60"
+              required
+            />
+          </div>
+
+          {/* Submit / Expired Button */}
+          {expired ? (
+            <button
+              type="button"
+              onClick={() => setStep('select')}
+              className="w-full h-[48px] rounded-xl bg-rose-600 text-white font-bold text-[15px] shadow-md cursor-pointer"
+            >
+              Session Expired — Start Again
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full h-[48px] rounded-xl bg-gradient-to-r from-[#0066ff] to-[#008cff] text-white font-bold text-[16px] shadow-[0_6px_18px_rgba(0,102,255,0.3)] flex items-center justify-center gap-2 active:scale-[0.98] transition-transform cursor-pointer disabled:opacity-60"
+            >
+              <Send className="w-4 h-4" />
+              {submitting ? 'Submitting...' : 'Confirm Payment'}
+            </button>
+          )}
+
+          {/* Bottom Green Security Card */}
+          <div className="bg-[#ecfdf5] border border-[#bbf7d0] rounded-2xl p-3.5 space-y-2.5 text-[12px] text-[#065f46]">
+            <div className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4.5 h-4.5 text-[#10b981] shrink-0 mt-0.5" fill="#10b981" stroke="white" />
+              <span>
+                <b>Reminder:</b> Enter the exact Transaction ID accurately, otherwise your deposit bonus or credit cannot be approved.
+              </span>
+            </div>
+            <div className="flex items-start gap-2.5 pt-2 border-t border-[#bbf7d0]/70">
+              <ShieldCheck className="w-4.5 h-4.5 text-[#0f172a] shrink-0 mt-0.5" />
+              <span>
+                <b>Your security comes first.</b> {upperMethod} deposits are protected and manually verified.
+              </span>
+            </div>
+          </div>
+        </form>
+      </div>
+    )
+  }
+
+  // ===================== STEP 1: AMOUNT & METHOD SELECT =====================
   return (
     <div className="flex-1 flex flex-col bg-[#f5f6fa] pb-24">
       {/* Header */}
@@ -126,7 +445,6 @@ export default function DepositScreen({
             </div>
           </div>
 
-          {/* Translucent wallet graphic + stars */}
           <div className="absolute right-4 top-3 opacity-20 pointer-events-none">
             <Wallet className="w-24 h-24 text-white" strokeWidth={1.4} />
           </div>
@@ -178,38 +496,6 @@ export default function DepositScreen({
             </span>
           </button>
         </div>
-
-        {/* Dynamic Receiving Accounts from Admin */}
-        {activeAccounts.length > 0 && (
-          <div className="bg-white rounded-2xl p-3.5 shadow-card border border-slate-100 space-y-2">
-            <div className="text-[13px] font-bold text-[#0e1c47]">
-              Official {method} Receiving Accounts
-            </div>
-            {activeAccounts.map((acc) => (
-              <div
-                key={acc.id}
-                className="flex items-center justify-between gap-2 bg-[#fff5f6] border border-[#ffd8dc] rounded-xl px-3 py-2"
-              >
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-[#ef1427]">
-                    {acc.label} · {acc.channel}
-                  </div>
-                  <div className="text-[13px] font-extrabold text-[#0e1c47] font-mono break-all">
-                    {acc.account_value}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => copyAccount(acc.account_value, acc.label)}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#ef1427] text-white text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  Copy
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
 
         {/* Amount selector card */}
         <div className="bg-white rounded-2xl p-4 shadow-card border border-slate-100">
@@ -371,17 +657,37 @@ export default function DepositScreen({
 
         <button
           type="button"
-          disabled={submitting}
-          onClick={handleDeposit}
-          className="h-[44px] px-5 rounded-xl bg-gradient-to-r from-[#ff2c3f] to-[#ef1427] text-white font-bold text-[14px] shrink-0 shadow-md active:scale-95 transition-transform cursor-pointer disabled:opacity-60"
+          onClick={handleProceedToCheckout}
+          className="h-[44px] px-5 rounded-xl bg-gradient-to-r from-[#ff2c3f] to-[#ef1427] text-white font-bold text-[14px] shrink-0 shadow-md active:scale-95 transition-transform cursor-pointer"
         >
-          {submitting
-            ? 'Submitting...'
-            : isUsdt
-            ? 'Deposit'
-            : `Deposit ৳${formatBDT(numericBdt)}`}
+          {isUsdt ? 'Deposit' : `Deposit ৳${formatBDT(numericBdt)}`}
         </button>
       </div>
+    </div>
+  )
+}
+
+function StepBox({ num, label, sub, icon: Icon, green = false }) {
+  return (
+    <div className="flex flex-col items-center gap-1.5 px-0.5">
+      <span
+        className={`w-5 h-5 rounded-full text-white text-[11px] font-extrabold flex items-center justify-center ${
+          green ? 'bg-[#10b981]' : 'bg-[#0066ff]'
+        }`}
+      >
+        {num}
+      </span>
+      <div
+        className={`w-11 h-11 rounded-xl border flex items-center justify-center ${
+          green
+            ? 'border-[#10b981] bg-[#ecfdf5] text-[#10b981]'
+            : 'border-slate-200 bg-[#f8fafc] text-[#0e1c47]'
+        }`}
+      >
+        <Icon className="w-5 h-5" />
+      </div>
+      <div className="text-[10.5px] font-bold text-[#0e1c47] leading-tight">{label}</div>
+      <div className="text-[10px] font-medium text-slate-500 leading-tight">{sub}</div>
     </div>
   )
 }

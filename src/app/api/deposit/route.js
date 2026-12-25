@@ -66,7 +66,9 @@ export async function POST(req) {
       currency,
       display_amount: displayAmount,
       method,
-      channel,
+      channel: body.channel ? String(body.channel).trim() : channel,
+      txid: body.txid ? String(body.txid).trim() : null,
+      target_account: body.target_account ? String(body.target_account).trim() : null,
       status: 'Pending',
       created_at: now,
     }
