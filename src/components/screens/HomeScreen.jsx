@@ -9,7 +9,6 @@ import {
   ArrowUp,
   Share2,
   HelpCircle,
-  Megaphone,
   ChevronRight,
   TrendingUp,
   SunMedium,
@@ -293,26 +292,16 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
         </div>
       </div>
 
-      {/* Welcome Banner Card */}
+      {/* Welcome Banner (static text only) */}
       <div className="px-3 mt-3">
-        <button
-          type="button"
-          onClick={() => onOpenModal('notice')}
-          className="w-full bg-[#eaf2ff] border border-[#d6e6ff] rounded-2xl px-3.5 py-2.5 flex items-center gap-3 text-left shadow-sm active:scale-[0.99] transition-transform cursor-pointer"
-        >
-          <div className="w-9 h-9 rounded-xl bg-white text-[#0066ff] flex items-center justify-center shrink-0 shadow-xs">
-            <Megaphone className="w-5 h-5" fill="#0066ff" stroke="#0066ff" />
+        <div className="w-full bg-[#eaf2ff] border border-[#d6e6ff] rounded-2xl px-4 py-3 text-center shadow-sm">
+          <div className="text-[14px] font-extrabold text-[#0055dd] leading-tight">
+            Welcome to EDP Hydropower
           </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-[13.5px] font-extrabold text-[#0055dd] leading-tight">
-              Welcome to EDP Hydropower
-            </div>
-            <div className="text-[11.5px] font-semibold text-[#0f172a] leading-tight mt-0.5 truncate">
-              Invest in clean energy and earn together.
-            </div>
+          <div className="text-[12px] font-semibold text-[#0f172a] leading-tight mt-0.5">
+            Invest in clean energy and earn together.
           </div>
-          <ChevronRight className="w-5 h-5 text-[#0066ff] shrink-0" strokeWidth={2.6} />
-        </button>
+        </div>
       </div>
 
       {/* Dark Tech Join Us Banner Card */}
