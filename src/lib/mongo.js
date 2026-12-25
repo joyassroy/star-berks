@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = [
   { key: 'withdraw_min_bdt', value: '200' },
   { key: 'withdraw_min_usdt', value: '10' },
   { key: 'withdraw_hours', value: '10:00 AM to 5:00 PM (17:00)' },
+  { key: 'show_home_categories', value: '1' },
   // Dynamic website images (editable from Admin Panel via Cloudinary)
   { key: 'img_login_hero', value: '/images/hero-edp-auth.jpg' },
   { key: 'img_register_hero', value: '/images/hero-edp-register.jpg' },

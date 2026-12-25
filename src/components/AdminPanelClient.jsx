@@ -765,8 +765,47 @@ function ImagesTab({ settings, plans, onRefresh, showToast }) {
     }
   }
 
+  const showCats = String(settings.show_home_categories ?? '1') !== '0'
+
+  async function toggleCategories() {
+    const nextVal = showCats ? '0' : '1'
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ show_home_categories: nextVal }),
+      })
+      if (!res.ok) throw new Error('Failed to update visibility')
+      showToast(nextVal === '1' ? 'Home energy cards are now VISIBLE!' : 'Home energy cards are now HIDDEN!')
+      await onRefresh()
+    } catch (err) {
+      showToast(err.message || 'Update failed.', 'error')
+    }
+  }
+
   return (
     <div className="space-y-3">
+      {/* Hide / Unhide Home Energy Category Cards */}
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div>
+          <div className="text-xs font-extrabold text-white">Home Energy Category Cards</div>
+          <div className="text-[11px] text-slate-400 mt-0.5">
+            Solar, Wind, Green Energy, Green Future, Renewable, Sustainable
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={toggleCategories}
+          className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 cursor-pointer transition-colors ${
+            showCats
+              ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+              : 'bg-rose-600 hover:bg-rose-500 text-white'
+          }`}
+        >
+          {showCats ? 'VISIBLE' : 'HIDDEN'}
+        </button>
+      </div>
+
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 text-xs text-slate-400">
         All uploaded images are stored on <b className="text-sky-400">Cloudinary</b> and saved to MongoDB. User profile avatars can only be changed by each user from their own Account screen.
       </div>

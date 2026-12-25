@@ -11,6 +11,7 @@ const ALLOWED_KEYS = [
   'withdraw_min_bdt',
   'withdraw_min_usdt',
   'withdraw_hours',
+  'show_home_categories',
   'img_login_hero',
   'img_register_hero',
   'img_home_hero',
