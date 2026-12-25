@@ -28,6 +28,14 @@ const DEFAULT_SETTINGS = [
   { key: 'img_cat_sustainable', value: '/images/cat-sustainable.jpg' },
 ]
 
+const DEFAULT_FAQS = [
+  { id: 1, question: 'How do I earn daily income?', answer: 'Go to the Work / Start power tab and tap "Start power" once every day to earn your VIP daily reward.' },
+  { id: 2, question: 'What is the minimum deposit?', answer: 'Minimum deposit is ৳1,250 for bKash/Nagad and $10 for USDT.' },
+  { id: 3, question: 'What is the minimum withdrawal and fee?', answer: 'Minimum withdrawal is ৳200 for bKash/Nagad and 10 USDT for crypto. Withdrawal fee is 15%.' },
+  { id: 4, question: 'What are the referral commissions?', answer: 'Deposit commission: Level 1 gets 10% only. Daily income commission: Level 1 gets 12%, Level 2 gets 6%, and Level 3 gets 3%.' },
+  { id: 5, question: 'What are the withdrawal hours?', answer: 'Withdrawals are processed daily from 10:00 AM to 5:00 PM (17:00).' },
+]
+
 const DEFAULT_PAYMENT_METHODS = [
   { id: 1, method: 'Nagad', label: 'Nagad Personal 1', account_value: '01700-112233', channel: 'sendmoney', is_active: 1, created_at: '2026-12-20 10:00:00' },
   { id: 2, method: 'Nagad', label: 'Nagad Agent 2', account_value: '01800-445566', channel: 'cashout', is_active: 1, created_at: '2026-12-20 10:05:00' },
@@ -98,6 +106,7 @@ async function seedMongo(db) {
     db.collection('payment_methods').createIndex({ id: 1 }, { unique: true }),
     db.collection('equipment_plans').createIndex({ id: 1 }, { unique: true }),
     db.collection('notices').createIndex({ id: 1 }, { unique: true }),
+    db.collection('faqs').createIndex({ id: 1 }, { unique: true }),
     db.collection('site_settings').createIndex({ key: 1 }, { unique: true }),
     db.collection('gift_codes').createIndex({ code: 1 }, { unique: true }),
     db.collection('gift_redemptions').createIndex({ user_id: 1, code: 1 }, { unique: true }),
@@ -137,6 +146,12 @@ async function seedMongo(db) {
       { id: 3, level: 3, name: 'Vip 3', daily_income: 750, cash_pledge: 12000, upgrade_bonus: 700, image: '/images/vip3.jpg' },
       { id: 4, level: 4, name: 'Vip 4', daily_income: 2000, cash_pledge: 40000, upgrade_bonus: 900, image: '/images/vip4.jpg' },
     ])
+  }
+
+  const faqCount = await db.collection('faqs').countDocuments()
+  if (faqCount === 0) {
+    await db.collection('faqs').insertMany(DEFAULT_FAQS.map((f) => ({ ...f })))
+    await db.collection('counters').updateOne({ _id: 'faqs' }, { $set: { seq: DEFAULT_FAQS.length } }, { upsert: true })
   }
 
   const noticeCount = await db.collection('notices').countDocuments()
@@ -307,5 +322,9 @@ export async function getSiteConfig(db) {
     await db.collection('payment_methods').find({ is_active: 1 }).sort({ id: 1 }).toArray()
   ).map(stripMongoId)
 
-  return { settings, paymentMethods }
+  const faqs = (
+    await db.collection('faqs').find({}).sort({ id: 1 }).toArray()
+  ).map(stripMongoId)
+
+  return { settings, paymentMethods, faqs }
 }

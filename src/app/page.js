@@ -11,6 +11,7 @@ export default async function HomePage() {
   let notices = []
   let settings = {}
   let paymentMethods = []
+  let faqs = []
 
   try {
     user = await getSessionUser()
@@ -20,6 +21,7 @@ export default async function HomePage() {
     const config = await getSiteConfig(db)
     settings = config.settings
     paymentMethods = config.paymentMethods
+    faqs = config.faqs || []
   } catch (err) {
     console.error('HomePage SSR error:', err)
   }
@@ -31,6 +33,7 @@ export default async function HomePage() {
       initialNotices={notices}
       initialSettings={settings}
       initialPaymentMethods={paymentMethods}
+      initialFaqs={faqs}
     />
   )
 }

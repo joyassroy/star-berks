@@ -73,6 +73,7 @@ export async function GET() {
     withdrawals,
     paymentMethods,
     settings: config.settings,
+    faqs: config.faqs || [],
     plans: rawPlans.map(stripMongoId),
     notices: rawNotices.map(stripMongoId),
     giftCodes: rawGifts.map(stripMongoId),

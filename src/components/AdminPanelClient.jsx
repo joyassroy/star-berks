@@ -179,6 +179,7 @@ export default function AdminPanelClient({ initialAdmin }) {
                 plans={data.plans}
                 notices={data.notices}
                 giftCodes={data.giftCodes}
+                faqs={data.faqs || []}
                 onRefresh={loadDashboard}
                 showToast={showToast}
               />
@@ -933,9 +934,24 @@ function SettingsTab({ settings, onRefresh, showToast }) {
   )
 }
 
-function ContentTab({ plans, notices, giftCodes, onRefresh, showToast }) {
+function ContentTab({ plans, notices, giftCodes, faqs = [], onRefresh, showToast }) {
   const [noticeForm, setNoticeForm] = useState({ title: '', body: '' })
   const [giftForm, setGiftForm] = useState({ code: '', amount: '', description: '' })
+  const [faqForm, setFaqForm] = useState({ question: '', answer: '' })
+
+  async function addFaq(e) {
+    e.preventDefault()
+    const res = await fetch('/api/admin/faqs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(faqForm),
+    })
+    if (res.ok) {
+      showToast('FAQ added!')
+      setFaqForm({ question: '', answer: '' })
+      await onRefresh()
+    }
+  }
 
   async function savePlan(p) {
     const res = await fetch('/api/admin/equipment', {
@@ -1007,6 +1023,47 @@ function ContentTab({ plans, notices, giftCodes, onRefresh, showToast }) {
                   await onRefresh()
                 }}
                 className="text-rose-400 cursor-pointer shrink-0"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </form>
+
+      {/* F & Q Manager */}
+      <form onSubmit={addFaq} className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+        <div className="text-xs font-extrabold text-cyan-400">F &amp; Q Manager</div>
+        <Field label="Question" value={faqForm.question} onChange={(v) => setFaqForm({ ...faqForm, question: v })} placeholder="e.g. How to deposit?" required />
+        <div>
+          <label className="text-[11px] text-slate-400 block mb-1">Answer</label>
+          <textarea
+            rows={2}
+            value={faqForm.answer}
+            onChange={(e) => setFaqForm({ ...faqForm, answer: e.target.value })}
+            placeholder="Write the answer here..."
+            required
+            className="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white outline-none focus:border-sky-500"
+          />
+        </div>
+        <button type="submit" className="w-full h-8 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold cursor-pointer">
+          Add FAQ
+        </button>
+        <div className="space-y-1.5 pt-2">
+          {faqs.map((f) => (
+            <div key={f.id} className="bg-slate-800 rounded-lg p-2 flex items-start justify-between gap-2 text-xs">
+              <div className="min-w-0">
+                <div className="font-bold text-white truncate">{f.question}</div>
+                <div className="text-[11px] text-slate-400 line-clamp-2">{f.answer}</div>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  await fetch(`/api/admin/faqs?id=${f.id}`, { method: 'DELETE' })
+                  showToast('FAQ deleted.')
+                  await onRefresh()
+                }}
+                className="text-rose-400 cursor-pointer shrink-0 pt-0.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

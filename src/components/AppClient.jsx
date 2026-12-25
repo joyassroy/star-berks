@@ -13,6 +13,7 @@ import DepositHistoryScreen from './screens/DepositHistoryScreen'
 import WithdrawHistoryScreen from './screens/WithdrawHistoryScreen'
 import RecordScreen from './screens/RecordScreen'
 import TeamScreen from './screens/TeamScreen'
+import FaqScreen from './screens/FaqScreen'
 import AccountModals from './AccountModals'
 import BottomNav from './BottomNav'
 import Toast from './Toast'
@@ -24,12 +25,14 @@ export default function AppClient({
   initialNotices = [],
   initialSettings = {},
   initialPaymentMethods = [],
+  initialFaqs = [],
 }) {
   const [user, setUser] = useState(initialUser)
   const [plans, setPlans] = useState(initialPlans)
   const [notices, setNotices] = useState(initialNotices)
   const [settings, setSettings] = useState(initialSettings)
   const [paymentMethods, setPaymentMethods] = useState(initialPaymentMethods)
+  const [faqs, setFaqs] = useState(initialFaqs)
   const [screen, setScreen] = useState('home')
   const [modal, setModal] = useState(null)
   const [toast, setToast] = useState(null)
@@ -49,6 +52,7 @@ export default function AppClient({
     if (data.notices) setNotices(data.notices)
     if (data.settings) setSettings(data.settings)
     if (data.paymentMethods) setPaymentMethods(data.paymentMethods)
+    if (data.faqs) setFaqs(data.faqs)
   }, [])
 
   async function handleLogout() {
@@ -180,6 +184,10 @@ export default function AppClient({
 
       {screen === 'team' && (
         <TeamScreen onBack={() => setScreen('account')} />
+      )}
+
+      {screen === 'faq' && (
+        <FaqScreen faqs={faqs} onBack={() => setScreen('home')} />
       )}
 
       <SupportFloatButton onClick={() => setModal('support')} />

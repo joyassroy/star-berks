@@ -281,7 +281,7 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
 
           <button
             type="button"
-            onClick={() => onOpenModal('faq')}
+            onClick={() => onNavigate('faq')}
             className="flex flex-col items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
           >
             <div className="w-9 h-9 rounded-full bg-[#0070ff] text-white flex items-center justify-center shadow-sm">
