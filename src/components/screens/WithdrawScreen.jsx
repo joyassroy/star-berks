@@ -17,6 +17,11 @@ export default function WithdrawScreen({
   showToast,
   onOpenSupport,
 }) {
+  const [amount, setAmount] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPwd, setShowPwd] = useState(false)
+  const [loading, setLoading] = useState(false)
+
   const minBdt = settings.withdraw_min_bdt || '200'
   const minUsdt = settings.withdraw_min_usdt || '10'
   const feePct = Number(settings.withdraw_fee_percent || 15)
@@ -24,10 +29,6 @@ export default function WithdrawScreen({
   const numAmount = Number(amount || 0)
   const feeValue = numAmount > 0 ? Number((numAmount * (feePct / 100)).toFixed(2)) : 0
   const receiveValue = numAmount > 0 ? Number((numAmount - feeValue).toFixed(2)) : 0
-  const [amount, setAmount] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPwd, setShowPwd] = useState(false)
-  const [loading, setLoading] = useState(false)
 
   const wallet = user?.boundWallet
 
