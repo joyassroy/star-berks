@@ -20,6 +20,14 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Invalid phone number or password.' }, { status: 401 })
     }
 
+    // Always load the website in Bengali (বাংলা) on login; users can still switch in Language settings
+    if (user.language !== 'বাংলা') {
+      await db.collection('users').updateOne(
+        { id: Number(user.id) },
+        { $set: { language: 'বাংলা' } }
+      )
+    }
+
     const token = createSession(user.id)
     const res = NextResponse.json({ ok: true })
     res.cookies.set(SESSION_COOKIE, token, {

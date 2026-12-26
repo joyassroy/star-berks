@@ -37,7 +37,7 @@ export default function AccountScreen({
   onLogout,
   showToast,
 }) {
-  const lang = user?.language || 'English'
+  const lang = user?.language || 'বাংলা'
 
   function copyUid() {
     if (!user?.uid) return
@@ -121,8 +121,17 @@ export default function AccountScreen({
               onClick={() => onNavigate('wallet')}
               className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
             >
-              <div className="w-11 h-11 rounded-2xl bg-[#ffe8ef] flex items-center justify-center text-[#f43f5e]">
-                <Wallet className="w-6 h-6" fill="#fb7185" stroke="#e11d48" />
+              <div className="w-11 h-11 rounded-2xl flex items-center justify-center">
+                <svg viewBox="0 0 40 40" className="w-9 h-9" aria-hidden="true">
+                  {/* Back flap */}
+                  <rect x="6" y="7" width="22" height="10" rx="5" fill="#ff5a6b" />
+                  {/* Wallet body */}
+                  <rect x="6" y="12" width="26" height="21" rx="6" fill="#ffc2cb" />
+                  {/* Inner horizontal slot line */}
+                  <rect x="12" y="19" width="10" height="2.4" rx="1.2" fill="#ff5a6b" />
+                  {/* Right clasp pill */}
+                  <rect x="27" y="20" width="7" height="6" rx="3" fill="#ff5a6b" />
+                </svg>
               </div>
               <span className="text-[12.5px] font-semibold text-[#0e1c47]">{t(lang, 'wallet')}</span>
             </button>
@@ -132,8 +141,17 @@ export default function AccountScreen({
               onClick={() => onNavigate('deposit')}
               className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
             >
-              <div className="w-11 h-11 rounded-2xl bg-[#fff3d6] flex items-center justify-center text-[#f59e0b]">
-                <Coins className="w-6 h-6" fill="#fbbf24" stroke="#d97706" />
+              <div className="w-11 h-11 rounded-2xl flex items-center justify-center">
+                <svg viewBox="0 0 40 40" className="w-9 h-9" aria-hidden="true">
+                  {/* Orange tilted bill/card peeking out */}
+                  <rect x="13" y="7" width="16" height="16" rx="3.5" transform="rotate(20 21 15)" fill="#ff8400" />
+                  <rect x="12" y="9" width="10" height="12" rx="2.5" transform="rotate(-8 17 15)" fill="#ffa033" />
+                  {/* Soft peach pouch */}
+                  <path
+                    d="M7 17 C7 14.5 9.2 13 11.5 14.2 L16.2 16.5 C18.6 17.6 21.4 17.6 23.8 16.5 L28.5 14.2 C30.8 13 33 14.5 33 17 L33 25 C33 29.8 29.2 33.5 24.5 33.5 L15.5 33.5 C10.8 33.5 7 29.8 7 25 Z"
+                    fill="#ffd3a3"
+                  />
+                </svg>
               </div>
               <span className="text-[12.5px] font-semibold text-[#0e1c47]">{t(lang, 'deposit')}</span>
             </button>
@@ -143,8 +161,16 @@ export default function AccountScreen({
               onClick={() => onNavigate('withdraw')}
               className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
             >
-              <div className="w-11 h-11 rounded-2xl bg-[#e3f2ff] flex items-center justify-center text-[#0b69ff]">
-                <CreditCard className="w-6 h-6" fill="#60a5fa" stroke="#1d4ed8" />
+              <div className="w-11 h-11 rounded-2xl flex items-center justify-center">
+                <svg viewBox="0 0 40 40" className="w-9 h-9" aria-hidden="true">
+                  {/* Soft sky-blue card base */}
+                  <rect x="6" y="9" width="28" height="22" rx="6" fill="#bad8ff" />
+                  {/* Solid blue top strip */}
+                  <path d="M6 15 C6 11.686 8.686 9 12 9 L28 9 C31.314 9 34 11.686 34 15 L34 16.5 L6 16.5 Z" fill="#5b9dff" />
+                  {/* Bottom-left card number dashes */}
+                  <rect x="11" y="24.5" width="4.5" height="2.4" rx="1.2" fill="#4b90f8" />
+                  <rect x="17.5" y="24.5" width="7" height="2.4" rx="1.2" fill="#4b90f8" />
+                </svg>
               </div>
               <span className="text-[12.5px] font-semibold text-[#0e1c47]">{t(lang, 'withdraw')}</span>
             </button>

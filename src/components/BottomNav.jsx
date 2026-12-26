@@ -8,7 +8,7 @@ import { t } from '@/lib/i18n'
 export default function BottomNav({
   active = 'home',
   onNavigate,
-  lang = 'English',
+  lang = 'বাংলা',
   workColor = 'blue',
   accountLabel = 'account',
 }) {

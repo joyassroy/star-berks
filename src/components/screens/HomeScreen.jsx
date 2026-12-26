@@ -17,6 +17,7 @@ import {
   Recycle,
   Zap,
   Globe,
+  Megaphone,
 } from 'lucide-react'
 import { BrandLogo } from '@/components/BrandAssets'
 import { formatBDT, t } from '@/lib/i18n'
@@ -79,7 +80,7 @@ const CATEGORIES = [
 ]
 
 export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModal }) {
-  const lang = user?.language || 'English'
+  const lang = user?.language || 'বাংলা'
   const [hideBalance, setHideBalance] = useState(false)
   const heroImg = settings.img_home_hero || '/images/hero-edp-dark.jpg'
 
@@ -131,12 +132,24 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
           {/* Hero Headline & Description */}
           <div className="mt-5 max-w-[78%]">
             <h1 className="text-[22px] font-extrabold leading-[1.2] tracking-tight">
-              Invest in <span className="text-[#22e56b]">Renewable</span>
-              <br />
-              <span className="text-[#22e56b]">Energy</span> and Earn Profit
+              {lang === 'English' ? (
+                <>
+                  Invest in <span className="text-[#22e56b]">Renewable</span>
+                  <br />
+                  <span className="text-[#22e56b]">Energy</span> and Earn Profit
+                </>
+              ) : (
+                <>
+                  <span className="text-[#22e56b]">নবায়নযোগ্য শক্তিতে</span>
+                  <br />
+                  বিনিয়োগ করুন ও আয় করুন
+                </>
+              )}
             </h1>
             <p className="text-[11.5px] text-slate-200/90 leading-relaxed mt-2.5 max-w-[230px]">
-              EdpHydropower is a reliable platform to invest in hydropower and get consistent returns.
+              {lang === 'English'
+                ? 'EdpHydropower is a reliable platform to invest in hydropower and get consistent returns.'
+                : 'EdpHydropower হলো জলবিদ্যুতে বিনিয়োগ করে নিয়মিত আয় করার একটি বিশ্বস্ত প্ল্যাটফর্ম।'}
             </p>
           </div>
 
@@ -287,15 +300,26 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
         </div>
       </div>
 
-      {/* Welcome Banner (static title + right-to-left sliding text) */}
+      {/* Announcement Banner (demo megaphone icon, static title + right-to-left scrolling subtitle) */}
       <div className="px-3 mt-3">
-        <div className="w-full bg-[#eaf2ff] border border-[#d6e6ff] rounded-2xl px-4 py-3 text-center shadow-sm overflow-hidden">
-          <div className="text-[14px] font-extrabold text-[#0055dd] leading-tight">
-            {t(lang, 'welcomeTitle')}
+        <div
+          className="w-full bg-[#eaf2ff] border border-[#d6e6ff] rounded-2xl px-3 py-2.5 shadow-sm flex items-center gap-3 overflow-hidden select-none"
+          aria-live="off"
+        >
+          <div
+            className="w-11 h-11 rounded-xl bg-[#dcebff] flex items-center justify-center shrink-0 pointer-events-none"
+            aria-hidden="true"
+          >
+            <Megaphone className="w-6 h-6 text-[#0055ff] -rotate-12" fill="#0066ff" strokeWidth={1.8} />
           </div>
-          <div className="overflow-hidden w-full mt-1">
-            <div className="text-[12px] font-semibold text-[#0f172a] leading-tight animate-edp-marquee">
-              {t(lang, 'welcomeMarquee')}
+          <div className="flex-1 min-w-0 overflow-hidden">
+            <div className="text-[15px] font-extrabold text-[#0055dd] leading-tight truncate">
+              EdpHydropower
+            </div>
+            <div className="overflow-hidden w-full mt-0.5">
+              <div className="text-[12px] font-semibold text-[#0f172a] leading-tight animate-edp-marquee">
+                {t(lang, 'welcomeMarquee')}
+              </div>
             </div>
           </div>
         </div>
@@ -364,7 +388,19 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
                     <Icon className="w-3.5 h-3.5" strokeWidth={2.4} />
                   </div>
                   <span className="text-[11px] font-bold text-[#0e1c47] flex-1 leading-tight tracking-tight whitespace-nowrap">
-                    {cat.title}
+                    {lang === 'English'
+                      ? cat.title
+                      : cat.id === 'solar'
+                      ? 'সৌর শক্তি'
+                      : cat.id === 'wind'
+                      ? 'বায়ু বিদ্যুৎ'
+                      : cat.id === 'clean'
+                      ? 'সবুজ শক্তি'
+                      : cat.id === 'green'
+                      ? 'সবুজ ভবিষ্যৎ'
+                      : cat.id === 'renewable'
+                      ? 'নবায়নযোগ্য'
+                      : 'টেকসই বিশ্ব'}
                   </span>
                   <div
                     className="w-[18px] h-[18px] rounded-full flex items-center justify-center text-white shrink-0"

@@ -15,23 +15,82 @@ export async function GET() {
   return NextResponse.json({ withdrawals })
 }
 
+function formatHour12(h) {
+  const hour = ((Number(h) % 24) + 24) % 24
+  const suffix = hour >= 12 ? 'PM' : 'AM'
+  const h12 = hour % 12 === 0 ? 12 : hour % 12
+  return `${h12}:00 ${suffix}`
+}
+
+function getDhakaMinutes() {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Dhaka',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date())
+  const rawHour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0)
+  const hour = rawHour === 24 ? 0 : rawHour
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0)
+  return hour * 60 + minute
+}
+
 export async function POST(req) {
   try {
     const user = await getSessionUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const db = await getMongoDb()
+    const dbUser = await db.collection('users').findOne({ id: Number(user.id) })
+    if (!dbUser) {
+      return NextResponse.json({ error: 'User not found.' }, { status: 404 })
+    }
+
+    // 1. Require active VIP level (>= 1) to withdraw
+    if (Number(dbUser.vip_level || 0) < 1) {
+      return NextResponse.json(
+        { error: 'উত্তোলন করতে হলে কমপক্ষে VIP 1 কেনা থাকতে হবে। (VIP required to withdraw)' },
+        { status: 403 }
+      )
+    }
+
+    const { settings } = await getSiteConfig(db)
+
+    // 2. Enforce Bangladesh Time (Asia/Dhaka) withdrawal window
+    const timeLimitEnabled = String(settings.withdraw_time_enabled ?? '1') === '1'
+    if (timeLimitEnabled) {
+      const startHour = Number(settings.withdraw_start_hour ?? 10)
+      const endHour = Number(settings.withdraw_end_hour ?? 17)
+      const startMins = startHour * 60
+      const endMins = endHour * 60
+      const curMins = getDhakaMinutes()
+
+      const allowed =
+        startHour === endHour
+          ? true
+          : startMins < endMins
+          ? curMins >= startMins && curMins < endMins
+          : curMins >= startMins || curMins < endMins
+
+      if (!allowed) {
+        return NextResponse.json(
+          {
+            error: `উত্তোলনের সময়: ${formatHour12(startHour)} থেকে ${formatHour12(endHour)} পর্যন্ত (বাংলাদেশ সময়)। এখন উত্তোলন বন্ধ আছে।`,
+          },
+          { status: 403 }
+        )
+      }
+    }
+
     const wallet = await db.collection('bound_wallets').findOne({ user_id: Number(user.id) })
     if (!wallet) {
       return NextResponse.json({ error: 'Please bind your E-Wallet account first.' }, { status: 400 })
     }
 
-    const dbUser = await db.collection('users').findOne({ id: Number(user.id) })
     if (!dbUser?.withdraw_password_hash) {
       return NextResponse.json({ error: 'Please set your withdrawal password in Account first.' }, { status: 400 })
     }
 
-    const { settings } = await getSiteConfig(db)
     const minBdt = Number(settings.withdraw_min_bdt || 200)
     const minUsdt = Number(settings.withdraw_min_usdt || 10)
     const feePct = Number(settings.withdraw_fee_percent || 15) / 100

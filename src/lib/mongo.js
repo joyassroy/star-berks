@@ -3,6 +3,7 @@ import { MongoClient } from 'mongodb'
 
 const DEFAULT_SETTINGS = [
   { key: 'telegram_support', value: '@jexo_support' },
+  { key: 'telegram_group', value: '' },
   { key: 'whatsapp_support', value: '+880 1700-000000' },
   {
     key: 'support_note',
@@ -13,10 +14,27 @@ const DEFAULT_SETTINGS = [
   { key: 'withdraw_min_bdt', value: '200' },
   { key: 'withdraw_min_usdt', value: '10' },
   { key: 'withdraw_hours', value: '10:00 AM to 5:00 PM (17:00)' },
+  { key: 'withdraw_time_enabled', value: '1' },
+  { key: 'withdraw_start_hour', value: '10' },
+  { key: 'withdraw_end_hour', value: '17' },
   { key: 'show_home_categories', value: '1' },
+  // Gift code modal hint text (editable from Admin Panel)
+  { key: 'gift_hint_enabled', value: '0' },
+  { key: 'gift_hint_text', value: '' },
+  // Registration bonus controls (OFF by default)
+  { key: 'reg_bonus_enabled', value: '0' },
+  { key: 'reg_bonus_amount', value: '0' },
+  // Home page popup notice modal (editable in Bengali from Admin Panel)
+  { key: 'home_notice_enabled', value: '1' },
+  { key: 'home_notice_title', value: 'Notice' },
+  {
+    key: 'home_notice_body',
+    value:
+      'EDP Hydropower-এ আপনাকে স্বাগতম! আমাদের প্ল্যাটফর্মে [[জমা (ডিপোজিট)]] ও উত্তোলন (উইথড্রয়াল) সেবা স্বাভাবিকভাবে চালু রয়েছে। আমাদের পাশে থাকার জন্য আপনাকে ধন্যবাদ।',
+  },
   // Dynamic website images (editable from Admin Panel via Cloudinary)
   { key: 'img_login_hero', value: '/images/hero-edp-auth.jpg' },
-  { key: 'img_register_hero', value: '/images/hero-edp-register.jpg' },
+  { key: 'img_register_hero', value: '/images/hero-edp-auth.jpg' },
   { key: 'img_home_hero', value: '/images/hero-edp-dark.jpg' },
   { key: 'img_start_power', value: '/images/start-power.jpg' },
   { key: 'img_account_bg', value: '/images/account-bg.jpg' },
@@ -26,6 +44,16 @@ const DEFAULT_SETTINGS = [
   { key: 'img_cat_green', value: '/images/cat-green.jpg' },
   { key: 'img_cat_renewable', value: '/images/cat-renewable.jpg' },
   { key: 'img_cat_sustainable', value: '/images/cat-sustainable.jpg' },
+  // About Us page images (editable from Admin Panel via Cloudinary)
+  { key: 'img_about_grid_1', value: '/images/hero-home.jpg' },
+  { key: 'img_about_grid_2', value: '/images/hero-edp-dark.jpg' },
+  { key: 'img_about_grid_3', value: '/images/start-power.jpg' },
+  { key: 'img_about_grid_4', value: '/images/hero-edp-auth.jpg' },
+  { key: 'img_about_history', value: '/images/account-bg.jpg' },
+  { key: 'img_about_wind', value: '/images/cat-wind.jpg' },
+  { key: 'img_about_solar', value: '/images/cat-solar.jpg' },
+  { key: 'img_about_hydro', value: '/images/hero-home.jpg' },
+  { key: 'img_about_dist', value: '/images/cat-sustainable.jpg' },
 ]
 
 const DEFAULT_FAQS = [
@@ -205,7 +233,7 @@ async function seedMongo(db) {
         today_income: 0.67,
         refer_code: 'JEXO1043',
         referred_by: null,
-        language: 'English',
+        language: 'বাংলা',
         avatar: '/images/avatar.jpg',
         last_power_at: null,
         created_at: '2026-08-15 10:00:00',
@@ -224,7 +252,7 @@ async function seedMongo(db) {
         today_income: 50.0,
         refer_code: 'JEXO1044',
         referred_by: 'JEXO1043',
-        language: 'English',
+        language: 'বাংলা',
         avatar: '/images/avatar.jpg',
         last_power_at: null,
         created_at: '2026-11-10 12:00:00',
@@ -243,7 +271,7 @@ async function seedMongo(db) {
         today_income: 200.0,
         refer_code: 'JEXO1045',
         referred_by: 'JEXO1043',
-        language: 'English',
+        language: 'বাংলা',
         avatar: '/images/avatar.jpg',
         last_power_at: null,
         created_at: '2026-11-28 15:20:00',

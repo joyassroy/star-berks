@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 
-export default function DepositHistoryScreen({ onBack, onOpenSupport }) {
+export default function DepositHistoryScreen({ lang = 'বাংলা', onBack }) {
+  const isEn = lang === 'English'
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -20,18 +21,31 @@ export default function DepositHistoryScreen({ onBack, onOpenSupport }) {
         <button type="button" onClick={onBack} className="p-1.5 text-[#0e1c47] cursor-pointer" aria-label="Back">
           <ChevronLeft className="w-7 h-7" strokeWidth={2.3} />
         </button>
-        <h1 className="text-[24px] font-extrabold text-[#0b1f54]">Deposit history</h1>
+        <h1 className="text-[22px] font-extrabold text-[#0b1f54]">
+          {isEn ? 'Deposit history' : 'ডিপোজিট হিস্টোরি'}
+        </h1>
         <div className="w-9" />
       </div>
 
       <div className="px-3 space-y-3.5 mt-1">
         {loading ? (
-          <div className="text-center py-12 text-slate-500 text-sm font-medium">Loading deposit history...</div>
+          <div className="text-center py-12 text-slate-500 text-sm font-medium">
+            {isEn ? 'Loading deposit history...' : 'ডিপোজিট হিস্টোরি লোড হচ্ছে...'}
+          </div>
         ) : items.length === 0 ? (
-          <div className="text-center py-12 text-slate-500 text-sm font-medium">No deposit records yet.</div>
+          <div className="text-center py-12 text-slate-500 text-sm font-medium">
+            {isEn ? 'No deposit records yet.' : 'এখনো কোনো ডিপোজিট রেকর্ড নেই।'}
+          </div>
         ) : (
           items.map((item) => {
             const isSuccess = item.status === 'Success'
+            const statusText = isEn
+              ? item.status
+              : item.status === 'Success'
+              ? 'সফল'
+              : item.status === 'Rejected'
+              ? 'বাতিল'
+              : 'অপেক্ষমাণ'
             return (
               <div
                 key={item.id}
@@ -39,30 +53,30 @@ export default function DepositHistoryScreen({ onBack, onOpenSupport }) {
               >
                 <div className="flex items-center justify-between mb-3">
                   <span className="bg-[#12cf5f] text-white text-[13px] font-bold px-4 py-1 rounded-full">
-                    Deposit
+                    {isEn ? 'Deposit' : 'ডিপোজিট'}
                   </span>
                   <span
                     className={`text-[15px] font-bold ${
-                      isSuccess ? 'text-[#22c55e]' : 'text-[#fbbf24]'
+                      isSuccess ? 'text-[#22c55e]' : item.status === 'Rejected' ? 'text-[#ef1427]' : 'text-[#fbbf24]'
                     }`}
                   >
-                    {item.status}
+                    {statusText}
                   </span>
                 </div>
 
                 <div className="space-y-1.5 text-[14.5px]">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#0e1c47] font-medium">Order amount</span>
+                    <span className="text-[#0e1c47] font-medium">{isEn ? 'Order amount' : 'পরিমাণ'}</span>
                     <span className="text-[#fbbf24] font-extrabold text-[15.5px]">
                       {item.display_amount}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#0e1c47] font-medium">Type</span>
+                    <span className="text-[#0e1c47] font-medium">{isEn ? 'Type' : 'মাধ্যম'}</span>
                     <span className="text-[#0e1c47] font-semibold">{item.method}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#0e1c47] font-medium">Time</span>
+                    <span className="text-[#0e1c47] font-medium">{isEn ? 'Time' : 'সময়'}</span>
                     <span className="text-[#0e1c47] font-medium text-[13.5px]">{item.created_at}</span>
                   </div>
                 </div>

@@ -22,6 +22,8 @@ import {
   EyeOff,
   Image as ImageIcon,
   Upload,
+  Menu,
+  ChevronRight,
 } from 'lucide-react'
 import Toast from './Toast'
 import { formatBDT } from '@/lib/i18n'
@@ -41,6 +43,7 @@ const TABS = [
 export default function AdminPanelClient({ initialAdmin }) {
   const [admin, setAdmin] = useState(initialAdmin)
   const [tab, setTab] = useState('overview')
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [toast, setToast] = useState(null)
@@ -95,19 +98,48 @@ export default function AdminPanelClient({ initialAdmin }) {
     )
   }
 
+  const activeTabObj = TABS.find((t) => t.id === tab) || TABS[0]
+  const ActiveIcon = activeTabObj.icon
+  const totalPending = (data?.stats?.pendingDeposits || 0) + (data?.stats?.pendingWithdrawals || 0)
+
+  function selectTab(nextTab) {
+    setTab(nextTab)
+    setDrawerOpen(false)
+  }
+
   return (
-    <div className="min-h-dvh bg-[#0f172a] text-slate-100 flex flex-col pb-8">
+    <div className="min-h-dvh bg-[#0b1120] text-slate-100 flex flex-col pb-8 relative overflow-x-hidden">
       <Toast toast={toast} onClose={() => setToast(null)} />
 
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#0b1224]/95 backdrop-blur-md border-b border-slate-800 px-3.5 py-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#00a8ff] to-[#0b69ff] flex items-center justify-center shrink-0">
-            <Shield className="w-4 h-4 text-white" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-[14px] font-extrabold leading-tight truncate">EDP Hydropower Admin</div>
-            <div className="text-[11px] text-slate-400">Admin: {admin.username}</div>
+      {/* Top Sticky App Bar */}
+      <header className="sticky top-0 z-30 bg-[#0b1224]/95 backdrop-blur-md border-b border-slate-800/90 px-3 py-2.5 flex items-center justify-between gap-2 shadow-lg">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="relative w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 flex items-center justify-center text-white active:scale-95 transition cursor-pointer shrink-0"
+            aria-label="Open menu"
+          >
+            <Menu className="w-5 h-5" />
+            {totalPending > 0 && (
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9.5px] font-extrabold flex items-center justify-center shadow">
+                {totalPending > 9 ? '9+' : totalPending}
+              </span>
+            )}
+          </button>
+
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#00b4ff] to-[#0055ff] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(0,115,255,0.35)]">
+              <ActiveIcon className="w-4 h-4 text-white" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[14.5px] font-extrabold leading-tight truncate text-white">
+                {activeTabObj.label}
+              </div>
+              <div className="text-[10.5px] text-sky-300/85 truncate">
+                EDP Admin · {admin.username}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -115,7 +147,7 @@ export default function AdminPanelClient({ initialAdmin }) {
           <button
             type="button"
             onClick={loadDashboard}
-            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-sky-400 cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 flex items-center justify-center text-sky-400 active:scale-95 transition cursor-pointer"
             title="Refresh"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -123,7 +155,7 @@ export default function AdminPanelClient({ initialAdmin }) {
           <button
             type="button"
             onClick={handleLogout}
-            className="w-8 h-8 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 flex items-center justify-center text-rose-400 cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 flex items-center justify-center text-rose-400 active:scale-95 transition cursor-pointer"
             title="Logout"
           >
             <LogOut className="w-4 h-4" />
@@ -131,27 +163,119 @@ export default function AdminPanelClient({ initialAdmin }) {
         </div>
       </header>
 
-      {/* Scrollable Tabs */}
-      <div className="flex gap-1.5 overflow-x-auto no-scrollbar px-3 py-2.5 bg-[#0f172a] border-b border-slate-800 sticky top-[57px] z-20">
-        {TABS.map((item) => {
-          const Icon = item.icon
-          const active = tab === item.id
-          return (
+      {/* Slide-out Mobile Navigation Drawer */}
+      <div
+        className={`fixed inset-0 z-50 transition-opacity duration-300 ${
+          drawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+        aria-hidden={!drawerOpen}
+      >
+        {/* Backdrop */}
+        <div
+          className="absolute inset-0 bg-black/65 backdrop-blur-[2px]"
+          onClick={() => setDrawerOpen(false)}
+        />
+
+        {/* Sliding Drawer Panel */}
+        <aside
+          className={`absolute top-0 left-0 bottom-0 w-[275px] max-w-[82vw] bg-gradient-to-b from-[#0b152d] via-[#0d1833] to-[#080f21] border-r border-sky-500/20 shadow-[8px_0_32px_rgba(0,0,0,0.55)] flex flex-col transition-transform duration-300 ease-out ${
+            drawerOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          {/* Drawer Header */}
+          <div className="px-4 py-4 border-b border-slate-800/90 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00b8ff] to-[#0055ff] flex items-center justify-center shrink-0 shadow-[0_6px_16px_rgba(0,120,255,0.4)]">
+                <Shield className="w-5 h-5 text-white" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[14.5px] font-extrabold text-white leading-tight truncate">
+                  EDP Hydropower
+                </div>
+                <div className="text-[11px] text-sky-400 font-semibold truncate">
+                  Admin Panel · {admin.username}
+                </div>
+              </div>
+            </div>
             <button
-              key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold shrink-0 transition-colors cursor-pointer ${
-                active
-                  ? 'bg-[#0b69ff] text-white'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-              }`}
+              onClick={() => setDrawerOpen(false)}
+              className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
+              aria-label="Close menu"
             >
-              <Icon className="w-3.5 h-3.5" />
-              {item.label}
+              <X className="w-4 h-4" />
             </button>
-          )
-        })}
+          </div>
+
+          {/* Vertical Navigation List (Top to Bottom) */}
+          <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1.5">
+            {TABS.map((item) => {
+              const Icon = item.icon
+              const active = tab === item.id
+              const badgeCount =
+                item.id === 'deposits'
+                  ? data?.stats?.pendingDeposits || 0
+                  : item.id === 'withdrawals'
+                  ? data?.stats?.pendingWithdrawals || 0
+                  : 0
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => selectTab(item.id)}
+                  className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-3 text-left transition-all cursor-pointer relative ${
+                    active
+                      ? 'bg-gradient-to-r from-[#0b69ff] to-[#0099ff] text-white shadow-[0_6px_18px_rgba(11,105,255,0.35)]'
+                      : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                  }`}
+                >
+                  <div
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                      active ? 'bg-white/20 text-white' : 'bg-slate-800 text-sky-400'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <span className="text-[13.5px] font-bold flex-1 truncate">{item.label}</span>
+                  {badgeCount > 0 && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        active ? 'bg-white text-[#0b69ff]' : 'bg-rose-500 text-white'
+                      }`}
+                    >
+                      {badgeCount}
+                    </span>
+                  )}
+                  <ChevronRight className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-500'}`} />
+                </button>
+              )
+            })}
+          </nav>
+
+          {/* Drawer Footer */}
+          <div className="p-3 border-t border-slate-800/90 space-y-2">
+            <button
+              type="button"
+              onClick={() => {
+                loadDashboard()
+                setDrawerOpen(false)
+              }}
+              className="w-full h-10 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-sky-300 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh Data
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full h-10 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Log Out
+            </button>
+          </div>
+        </aside>
       </div>
 
       {/* Tab Body */}
@@ -160,7 +284,7 @@ export default function AdminPanelClient({ initialAdmin }) {
           <div className="text-center py-12 text-slate-400 text-sm">Loading admin data...</div>
         ) : (
           <>
-            {tab === 'overview' && <OverviewTab stats={data.stats} onJump={setTab} />}
+            {tab === 'overview' && <OverviewTab stats={data.stats} onJump={selectTab} />}
             {tab === 'users' && <UsersTab users={data.users} onRefresh={loadDashboard} showToast={showToast} />}
             {tab === 'deposits' && <DepositsTab deposits={data.deposits} onRefresh={loadDashboard} showToast={showToast} />}
             {tab === 'withdrawals' && <WithdrawalsTab withdrawals={data.withdrawals} onRefresh={loadDashboard} showToast={showToast} />}
@@ -180,6 +304,7 @@ export default function AdminPanelClient({ initialAdmin }) {
                 notices={data.notices}
                 giftCodes={data.giftCodes}
                 faqs={data.faqs || []}
+                settings={data.settings || {}}
                 onRefresh={loadDashboard}
                 showToast={showToast}
               />
@@ -307,30 +432,75 @@ function OverviewTab({ stats, onJump }) {
   )
 }
 
+function SearchBar({ value, onChange, placeholder, count, total }) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-2">
+        <div className="flex-1 flex items-center gap-2 bg-slate-900 border border-slate-700/80 focus-within:border-[#0b69ff] rounded-xl px-3 h-10 transition-colors">
+          <Search className="w-4 h-4 text-sky-400 shrink-0" />
+          <input
+            type="text"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={placeholder}
+            className="flex-1 bg-transparent outline-none text-xs text-white placeholder:text-slate-500 min-w-0"
+          />
+          {value && (
+            <button
+              type="button"
+              onClick={() => onChange('')}
+              className="w-5 h-5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
+              aria-label="Clear search"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => onChange(value.trim())}
+          className="h-10 px-3.5 rounded-xl bg-[#0b69ff] hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition"
+        >
+          <Search className="w-3.5 h-3.5" />
+          Search
+        </button>
+      </div>
+      {value.trim() && (
+        <div className="text-[11px] text-slate-400 px-1">
+          Showing <b className="text-sky-400">{count}</b> of {total} results
+        </div>
+      )}
+    </div>
+  )
+}
+
 function UsersTab({ users, onRefresh, showToast }) {
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState(null)
 
-  const filtered = users.filter(
-    (u) =>
-      u.name.toLowerCase().includes(search.toLowerCase()) ||
-      u.phone.includes(search) ||
-      u.uid.includes(search)
-  )
+  const q = search.trim().toLowerCase()
+  const filtered = !q
+    ? users
+    : users.filter((u) =>
+        [u.name, u.phone, u.uid, u.wallet_type, u.wallet_address, u.refer_code, `vip${u.vip_level}`]
+          .some((field) => String(field || '').toLowerCase().includes(q))
+      )
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 h-10">
-        <Search className="w-4 h-4 text-slate-400" />
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search name, phone, or UID..."
-          className="flex-1 bg-transparent outline-none text-xs text-white"
-        />
-      </div>
+      <SearchBar
+        value={search}
+        onChange={setSearch}
+        placeholder="Search name, phone, UID, wallet..."
+        count={filtered.length}
+        total={users.length}
+      />
 
-      {filtered.map((u) => (
+      {filtered.length === 0 ? (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400">
+          No users found for &quot;{search}&quot;
+        </div>
+      ) : filtered.map((u) => (
         <div key={u.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -479,6 +649,27 @@ function EditUserModal({ user, onClose, onSaved, showToast }) {
 }
 
 function DepositsTab({ deposits, onRefresh, showToast }) {
+  const [search, setSearch] = useState('')
+
+  const q = search.trim().toLowerCase()
+  const filtered = !q
+    ? deposits
+    : deposits.filter((d) =>
+        [
+          d.id,
+          d.user_name,
+          d.user_phone,
+          d.display_amount,
+          d.amount,
+          d.method,
+          d.channel,
+          d.txid,
+          d.target_account,
+          d.status,
+          d.created_at,
+        ].some((field) => String(field || '').toLowerCase().includes(q))
+      )
+
   async function act(id, status) {
     const res = await fetch('/api/admin/deposits', {
       method: 'PATCH',
@@ -493,7 +684,19 @@ function DepositsTab({ deposits, onRefresh, showToast }) {
 
   return (
     <div className="space-y-2.5">
-      {deposits.map((d) => (
+      <SearchBar
+        value={search}
+        onChange={setSearch}
+        placeholder="Search name, phone, TxID, method, status..."
+        count={filtered.length}
+        total={deposits.length}
+      />
+
+      {filtered.length === 0 ? (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400">
+          No deposits found for &quot;{search}&quot;
+        </div>
+      ) : filtered.map((d) => (
         <div key={d.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-white">
@@ -546,6 +749,26 @@ function DepositsTab({ deposits, onRefresh, showToast }) {
 }
 
 function WithdrawalsTab({ withdrawals, onRefresh, showToast }) {
+  const [search, setSearch] = useState('')
+
+  const q = search.trim().toLowerCase()
+  const filtered = !q
+    ? withdrawals
+    : withdrawals.filter((w) =>
+        [
+          w.id,
+          w.user_name,
+          w.user_phone,
+          w.display_amount,
+          w.amount,
+          w.net_amount,
+          w.method,
+          w.target_address,
+          w.status,
+          w.created_at,
+        ].some((field) => String(field || '').toLowerCase().includes(q))
+      )
+
   async function act(id, status) {
     const res = await fetch('/api/admin/withdrawals', {
       method: 'PATCH',
@@ -560,7 +783,19 @@ function WithdrawalsTab({ withdrawals, onRefresh, showToast }) {
 
   return (
     <div className="space-y-2.5">
-      {withdrawals.map((w) => (
+      <SearchBar
+        value={search}
+        onChange={setSearch}
+        placeholder="Search name, phone, wallet, method, status..."
+        count={filtered.length}
+        total={withdrawals.length}
+      />
+
+      {filtered.length === 0 ? (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400">
+          No withdrawals found for &quot;{search}&quot;
+        </div>
+      ) : filtered.map((w) => (
         <div key={w.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-white">
@@ -777,6 +1012,15 @@ function ImagesTab({ settings, plans, onRefresh, showToast }) {
     { key: 'img_cat_green', label: 'Category: Green Future', fallback: '/images/cat-green.jpg' },
     { key: 'img_cat_renewable', label: 'Category: Renewable Energy', fallback: '/images/cat-renewable.jpg' },
     { key: 'img_cat_sustainable', label: 'Category: Sustainable World', fallback: '/images/cat-sustainable.jpg' },
+    { key: 'img_about_grid_1', label: 'About Us: Top Photo 1', fallback: '/images/hero-home.jpg' },
+    { key: 'img_about_grid_2', label: 'About Us: Top Photo 2', fallback: '/images/hero-edp-dark.jpg' },
+    { key: 'img_about_grid_3', label: 'About Us: Top Photo 3', fallback: '/images/start-power.jpg' },
+    { key: 'img_about_grid_4', label: 'About Us: Top Photo 4', fallback: '/images/hero-edp-auth.jpg' },
+    { key: 'img_about_history', label: 'About Us: History Banner', fallback: '/images/account-bg.jpg' },
+    { key: 'img_about_wind', label: 'About Us: Wind Power', fallback: '/images/cat-wind.jpg' },
+    { key: 'img_about_solar', label: 'About Us: Solar Energy', fallback: '/images/cat-solar.jpg' },
+    { key: 'img_about_hydro', label: 'About Us: Hydropower', fallback: '/images/hero-home.jpg' },
+    { key: 'img_about_dist', label: 'About Us: Power Distribution', fallback: '/images/cat-sustainable.jpg' },
   ]
 
   async function uploadFile(file) {
@@ -969,6 +1213,7 @@ function SettingsTab({ settings, onRefresh, showToast }) {
     <form onSubmit={save} className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-3">
       <div className="text-xs font-extrabold text-sky-400">Customer Service &amp; Global Settings</div>
       <Field label="Telegram Support (@username or URL)" value={form.telegram_support || ''} onChange={(v) => setForm({ ...form, telegram_support: v })} />
+      <Field label="Telegram Group Link (URL or @group)" value={form.telegram_group || ''} onChange={(v) => setForm({ ...form, telegram_group: v })} />
       <Field label="WhatsApp Support (Number or URL)" value={form.whatsapp_support || ''} onChange={(v) => setForm({ ...form, whatsapp_support: v })} />
       <div>
         <label className="text-[11px] text-slate-400 block mb-1">Support Note</label>
@@ -986,6 +1231,86 @@ function SettingsTab({ settings, onRefresh, showToast }) {
         <Field label="Min Withdraw (USDT)" type="number" value={form.withdraw_min_usdt || '10'} onChange={(v) => setForm({ ...form, withdraw_min_usdt: v })} />
       </div>
       <Field label="Withdraw Hours Text" value={form.withdraw_hours || ''} onChange={(v) => setForm({ ...form, withdraw_hours: v })} />
+
+      <div className="bg-slate-800/70 border border-slate-700 rounded-xl p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-extrabold text-sky-300">Withdraw Time Limit (উত্তোলন সময়সীমা)</div>
+            <div className="text-[10.5px] text-slate-400">ON রাখলে শুধু নির্ধারিত বাংলাদেশ সময়ে উত্তোলন করা যাবে</div>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setForm((prev) => ({
+                ...prev,
+                withdraw_time_enabled: String(prev.withdraw_time_enabled ?? '1') === '1' ? '0' : '1',
+              }))
+            }
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer shrink-0 ${
+              String(form.withdraw_time_enabled ?? '1') === '1'
+                ? 'bg-emerald-600 text-white'
+                : 'bg-rose-600/80 text-white'
+            }`}
+          >
+            {String(form.withdraw_time_enabled ?? '1') === '1' ? 'ON' : 'OFF'}
+          </button>
+        </div>
+        {String(form.withdraw_time_enabled ?? '1') === '1' && (
+          <div className="space-y-1.5">
+            <div className="grid grid-cols-2 gap-2">
+              <Field
+                label="Start Hour (24h, e.g. 10)"
+                type="number"
+                value={form.withdraw_start_hour ?? '10'}
+                onChange={(v) => setForm({ ...form, withdraw_start_hour: v })}
+              />
+              <Field
+                label="End Hour (24h, e.g. 17)"
+                type="number"
+                value={form.withdraw_end_hour ?? '17'}
+                onChange={(v) => setForm({ ...form, withdraw_end_hour: v })}
+              />
+            </div>
+            <div className="text-[10px] text-slate-400">
+              Bangladesh Time (BST): <b className="text-amber-300">10</b> = 10:00 AM, <b className="text-amber-300">17</b> = 5:00 PM
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="bg-slate-800/70 border border-slate-700 rounded-xl p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-extrabold text-amber-300">Registration Bonus (নতুন একাউন্ট বোনাস)</div>
+            <div className="text-[10.5px] text-slate-400">OFF রাখলে নতুন রেজিস্ট্রেশনে কোনো টাকা যোগ হবে না</div>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setForm((prev) => ({
+                ...prev,
+                reg_bonus_enabled: String(prev.reg_bonus_enabled ?? '0') === '1' ? '0' : '1',
+              }))
+            }
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer shrink-0 ${
+              String(form.reg_bonus_enabled ?? '0') === '1'
+                ? 'bg-emerald-600 text-white'
+                : 'bg-rose-600/80 text-white'
+            }`}
+          >
+            {String(form.reg_bonus_enabled ?? '0') === '1' ? 'ON' : 'OFF'}
+          </button>
+        </div>
+        {String(form.reg_bonus_enabled ?? '0') === '1' && (
+          <Field
+            label="Bonus Amount (৳)"
+            type="number"
+            value={form.reg_bonus_amount ?? '0'}
+            onChange={(v) => setForm({ ...form, reg_bonus_amount: v })}
+          />
+        )}
+      </div>
+
       <button
         type="submit"
         disabled={saving}
@@ -997,10 +1322,71 @@ function SettingsTab({ settings, onRefresh, showToast }) {
   )
 }
 
-function ContentTab({ plans, notices, giftCodes, faqs = [], onRefresh, showToast }) {
+function ContentTab({ plans, notices, giftCodes, faqs = [], settings = {}, onRefresh, showToast }) {
   const [noticeForm, setNoticeForm] = useState({ title: '', body: '' })
   const [giftForm, setGiftForm] = useState({ code: '', amount: '', description: '' })
   const [faqForm, setFaqForm] = useState({ question: '', answer: '' })
+  const [popupEnabled, setPopupEnabled] = useState(String(settings.home_notice_enabled ?? '1') === '1')
+  const [popupTitle, setPopupTitle] = useState(settings.home_notice_title || 'Notice')
+  const [popupBody, setPopupBody] = useState(settings.home_notice_body || '')
+  const [savingPopup, setSavingPopup] = useState(false)
+  const [giftHintEnabled, setGiftHintEnabled] = useState(String(settings.gift_hint_enabled ?? '0') === '1')
+  const [giftHintText, setGiftHintText] = useState(settings.gift_hint_text || '')
+  const [savingGiftHint, setSavingGiftHint] = useState(false)
+
+  useEffect(() => {
+    setPopupEnabled(String(settings.home_notice_enabled ?? '1') === '1')
+    setPopupTitle(settings.home_notice_title || 'Notice')
+    setPopupBody(settings.home_notice_body || '')
+    setGiftHintEnabled(String(settings.gift_hint_enabled ?? '0') === '1')
+    setGiftHintText(settings.gift_hint_text || '')
+  }, [
+    settings.home_notice_enabled,
+    settings.home_notice_title,
+    settings.home_notice_body,
+    settings.gift_hint_enabled,
+    settings.gift_hint_text,
+  ])
+
+  async function saveGiftHint() {
+    setSavingGiftHint(true)
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gift_hint_enabled: giftHintEnabled ? '1' : '0',
+          gift_hint_text: giftHintText.trim(),
+        }),
+      })
+      if (!res.ok) return showToast('Failed to save gift hint.', 'error')
+      showToast('Gift popup message saved!')
+      await onRefresh()
+    } finally {
+      setSavingGiftHint(false)
+    }
+  }
+
+  async function saveHomePopup(e) {
+    e.preventDefault()
+    setSavingPopup(true)
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          home_notice_enabled: popupEnabled ? '1' : '0',
+          home_notice_title: popupTitle.trim() || 'Notice',
+          home_notice_body: popupBody,
+        }),
+      })
+      if (!res.ok) return showToast('Failed to save home notice popup.', 'error')
+      showToast('Home notice popup saved!')
+      await onRefresh()
+    } finally {
+      setSavingPopup(false)
+    }
+  }
 
   async function addFaq(e) {
     e.preventDefault()
@@ -1058,6 +1444,50 @@ function ContentTab({ plans, notices, giftCodes, faqs = [], onRefresh, showToast
 
   return (
     <div className="space-y-3">
+      {/* Home Page Popup Notice (বাংলা) */}
+      <form onSubmit={saveHomePopup} className="bg-slate-900 border border-sky-500/40 rounded-2xl p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-extrabold text-sky-400">Home Page Popup Notice (বাংলা)</div>
+            <div className="text-[10.5px] text-slate-400 mt-0.5">
+              যতবার হোম পেইজে যাবে ততবার এই নোটিশ দেখাবে
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPopupEnabled((v) => !v)}
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer shrink-0 ${
+              popupEnabled ? 'bg-emerald-600 text-white' : 'bg-rose-600/80 text-white'
+            }`}
+          >
+            {popupEnabled ? 'ON' : 'OFF'}
+          </button>
+        </div>
+        <Field label="Notice Title" value={popupTitle} onChange={setPopupTitle} placeholder="Notice" />
+        <div>
+          <label className="text-[11px] text-slate-400 block mb-1">
+            Notice Message (বাংলায় লিখুন)
+          </label>
+          <textarea
+            rows={5}
+            value={popupBody}
+            onChange={(e) => setPopupBody(e.target.value)}
+            placeholder="এখানে বাংলায় নোটিশ লিখুন... যেকোনো লেখা হলুদ করতে [[জমা (ডিপোজিট)]] এভাবে লিখুন।"
+            className="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white outline-none focus:border-sky-500 leading-relaxed"
+          />
+          <div className="text-[10px] text-slate-500 mt-1">
+            Tip: যেকোনো লেখা হলুদ রঙে হাইলাইট করতে <b className="text-amber-300">[[লেখা]]</b> ব্যবহার করুন।
+          </div>
+        </div>
+        <button
+          type="submit"
+          disabled={savingPopup}
+          className="w-full h-9 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+        >
+          {savingPopup ? 'Saving...' : 'Save Home Notice Popup'}
+        </button>
+      </form>
+
       {/* VIP Plans */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
         <div className="text-xs font-extrabold text-sky-400">VIP Equipment Plans</div>
@@ -1138,6 +1568,42 @@ function ContentTab({ plans, notices, giftCodes, faqs = [], onRefresh, showToast
       {/* Gift Codes */}
       <form onSubmit={addGift} className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
         <div className="text-xs font-extrabold text-pink-400">Gift Codes</div>
+
+        {/* Popup Hint Message Control */}
+        <div className="bg-slate-800/70 border border-slate-700 rounded-xl p-2.5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-bold text-pink-300">Gift Popup Notice Text</div>
+              <div className="text-[10px] text-slate-400">OFF রাখলে কোনো ডেমো কোড বা মেসেজ দেখাবে না</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGiftHintEnabled((v) => !v)}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer shrink-0 ${
+                giftHintEnabled ? 'bg-emerald-600 text-white' : 'bg-rose-600/80 text-white'
+              }`}
+            >
+              {giftHintEnabled ? 'ON' : 'OFF'}
+            </button>
+          </div>
+          {giftHintEnabled && (
+            <Field
+              label="Message Text"
+              value={giftHintText}
+              onChange={setGiftHintText}
+              placeholder="e.g. Join our Telegram for today's gift code!"
+            />
+          )}
+          <button
+            type="button"
+            onClick={saveGiftHint}
+            disabled={savingGiftHint}
+            className="w-full h-7 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
+          >
+            {savingGiftHint ? 'Saving...' : 'Save Popup Message'}
+          </button>
+        </div>
+
         <div className="grid grid-cols-2 gap-2">
           <Field label="Code" value={giftForm.code} onChange={(v) => setGiftForm({ ...giftForm, code: v })} placeholder="VIP200" required />
           <Field label="Amount (৳)" type="number" value={giftForm.amount} onChange={(v) => setGiftForm({ ...giftForm, amount: v })} required />

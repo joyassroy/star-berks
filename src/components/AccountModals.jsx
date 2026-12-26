@@ -37,7 +37,9 @@ export default function AccountModals({
 
         {modal === 'invite' && <InviteContent user={user} showToast={showToast} />}
         {modal === 'team' && <TeamContent />}
-        {modal === 'gifts' && <GiftContent onRefresh={onRefresh} showToast={showToast} onClose={onClose} />}
+        {modal === 'gifts' && (
+          <GiftContent settings={settings} onRefresh={onRefresh} showToast={showToast} onClose={onClose} />
+        )}
         {modal === 'login-password' && (
           <PasswordForm type="login" showToast={showToast} onClose={onClose} />
         )}
@@ -51,7 +53,7 @@ export default function AccountModals({
           />
         )}
         {modal === 'language' && (
-          <LanguagePicker current={user?.language || 'English'} onRefresh={onRefresh} showToast={showToast} onClose={onClose} />
+          <LanguagePicker current={user?.language || 'বাংলা'} onRefresh={onRefresh} showToast={showToast} onClose={onClose} />
         )}
         {modal === 'notice' && <NoticeList notices={notices} />}
         {modal === 'support' && <SupportContent settings={settings} showToast={showToast} />}
@@ -171,9 +173,11 @@ function TeamContent() {
   )
 }
 
-function GiftContent({ onRefresh, showToast, onClose }) {
+function GiftContent({ settings = {}, onRefresh, showToast, onClose }) {
   const [code, setCode] = useState('')
   const [loading, setLoading] = useState(false)
+  const hintEnabled = String(settings.gift_hint_enabled ?? '0') === '1'
+  const hintText = String(settings.gift_hint_text || '').trim()
 
   async function redeem(e) {
     e.preventDefault()
@@ -199,10 +203,12 @@ function GiftContent({ onRefresh, showToast, onClose }) {
 
   return (
     <form onSubmit={redeem} className="space-y-3">
-      <div className="flex items-center gap-2 text-sm text-slate-600 bg-pink-50 p-3 rounded-xl">
-        <Gift className="w-5 h-5 text-pink-500 shrink-0" />
-        <span>Try demo gift codes: <b>WELCOME50</b>, <b>JEXO100</b>, or <b>GREEN25</b></span>
-      </div>
+      {hintEnabled && hintText && (
+        <div className="flex items-center gap-2 text-sm text-slate-600 bg-pink-50 p-3 rounded-xl">
+          <Gift className="w-5 h-5 text-pink-500 shrink-0" />
+          <span>{hintText}</span>
+        </div>
+      )}
       <input
         type="text"
         value={code}
@@ -337,10 +343,27 @@ function NoticeList({ notices }) {
 
 function SupportContent({ settings = {}, showToast }) {
   const tg = settings.telegram_support || '@jexo_support'
+  const tgGroup = String(settings.telegram_group || '').trim()
   const wa = settings.whatsapp_support || '+880 1700-000000'
   const note =
     settings.support_note ||
     'Contact our official support team on Telegram or WhatsApp for deposits, withdrawals, or VIP equipment help.'
+
+  function openOrCopy(val, label) {
+    if (!val) return
+    const isUrl = /^https?:\/\//i.test(val)
+    const isTme = /^t\.me\//i.test(val)
+    if (isUrl || isTme) {
+      window.open(isUrl ? val : `https://${val}`, '_blank', 'noopener,noreferrer')
+      return
+    }
+    if (val.startsWith('@') && label.includes('Group')) {
+      window.open(`https://t.me/${val.slice(1)}`, '_blank', 'noopener,noreferrer')
+      return
+    }
+    navigator.clipboard?.writeText(val).catch(() => {})
+    showToast(`${label}: ${val}`, 'success')
+  }
 
   return (
     <div className="space-y-3 text-center">
@@ -352,26 +375,29 @@ function SupportContent({ settings = {}, showToast }) {
       <div className="grid grid-cols-2 gap-2.5 pt-2">
         <button
           type="button"
-          onClick={() => {
-            navigator.clipboard?.writeText(tg).catch(() => {})
-            showToast(`Telegram support: ${tg}`, 'success')
-          }}
+          onClick={() => openOrCopy(tg, 'Telegram support')}
           className="h-11 rounded-xl bg-[#0088cc] text-white font-bold text-sm cursor-pointer"
         >
           Telegram
         </button>
         <button
           type="button"
-          onClick={() => {
-            navigator.clipboard?.writeText(wa).catch(() => {})
-            showToast(`WhatsApp support: ${wa}`, 'success')
-          }}
+          onClick={() => openOrCopy(wa, 'WhatsApp support')}
           className="h-11 rounded-xl bg-[#25D366] text-white font-bold text-sm cursor-pointer"
         >
           WhatsApp
         </button>
       </div>
-      <div className="text-[11px] text-slate-500 pt-1">
+      {tgGroup && (
+        <button
+          type="button"
+          onClick={() => openOrCopy(tgGroup, 'Telegram Group')}
+          className="w-full h-11 rounded-xl bg-gradient-to-r from-[#0088cc] to-[#00b4ff] text-white font-bold text-sm cursor-pointer shadow-sm active:scale-[0.99] transition"
+        >
+          Join Telegram Group
+        </button>
+      )}
+      <div className="text-[11px] text-slate-500 pt-1 break-all">
         Telegram: <b>{tg}</b> · WhatsApp: <b>{wa}</b>
       </div>
     </div>

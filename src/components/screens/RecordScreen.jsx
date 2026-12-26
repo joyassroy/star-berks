@@ -12,7 +12,8 @@ const ICONS = {
   Income: { icon: TrendingUp, color: '#0b69ff', bg: '#e8f2ff' },
 }
 
-export default function RecordScreen({ onBack }) {
+export default function RecordScreen({ lang = 'বাংলা', onBack }) {
+  const isEn = lang === 'English'
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -30,16 +31,20 @@ export default function RecordScreen({ onBack }) {
           <button type="button" onClick={onBack} className="w-8 h-8 flex items-center justify-center cursor-pointer">
             <ArrowLeft className="w-6 h-6" strokeWidth={2.4} />
           </button>
-          <h1 className="text-[20px] font-bold">Record</h1>
+          <h1 className="text-[20px] font-bold">{isEn ? 'Record' : 'রেকর্ড'}</h1>
           <div className="w-8" />
         </div>
       </div>
 
       <div className="px-3 mt-4 space-y-3">
         {loading ? (
-          <div className="text-center py-12 text-slate-500 text-sm">Loading records...</div>
+          <div className="text-center py-12 text-slate-500 text-sm">
+            {isEn ? 'Loading records...' : 'রেকর্ড লোড হচ্ছে...'}
+          </div>
         ) : records.length === 0 ? (
-          <div className="text-center py-12 text-slate-500 text-sm">No records yet.</div>
+          <div className="text-center py-12 text-slate-500 text-sm">
+            {isEn ? 'No records yet.' : 'এখনো কোনো রেকর্ড নেই।'}
+          </div>
         ) : (
           records.map((rec) => {
             const meta = ICONS[rec.category] || ICONS.Income

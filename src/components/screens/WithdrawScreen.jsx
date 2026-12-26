@@ -7,8 +7,33 @@ import { formatBDT } from '@/lib/i18n'
 
 const PRESETS = [200, 500, 2000, 5000, 10000, 15000, 20000, 25000]
 
+function formatHour12(h) {
+  const hour = ((Number(h) % 24) + 24) % 24
+  const suffix = hour >= 12 ? 'PM' : 'AM'
+  const h12 = hour % 12 === 0 ? 12 : hour % 12
+  return `${h12}:00 ${suffix}`
+}
+
+function getDhakaMinutesClient() {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Dhaka',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(new Date())
+    const rawHour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0)
+    const hour = rawHour === 24 ? 0 : rawHour
+    const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0)
+    return hour * 60 + minute
+  } catch {
+    return null
+  }
+}
+
 export default function WithdrawScreen({
   user,
+  lang = 'বাংলা',
   settings = {},
   onBack,
   onNavigate,
@@ -17,6 +42,7 @@ export default function WithdrawScreen({
   showToast,
   onOpenSupport,
 }) {
+  const isEn = lang === 'English'
   const [amount, setAmount] = useState('')
   const [password, setPassword] = useState('')
   const [showPwd, setShowPwd] = useState(false)
@@ -25,15 +51,38 @@ export default function WithdrawScreen({
   const minBdt = settings.withdraw_min_bdt || '200'
   const minUsdt = settings.withdraw_min_usdt || '10'
   const feePct = Number(settings.withdraw_fee_percent || 15)
-  const hours = settings.withdraw_hours || '10:00 AM to 5:00 PM (17:00)'
+  const timeLimitEnabled = String(settings.withdraw_time_enabled ?? '1') === '1'
+  const startHour = Number(settings.withdraw_start_hour ?? 10)
+  const endHour = Number(settings.withdraw_end_hour ?? 17)
+  const hours = timeLimitEnabled
+    ? `${formatHour12(startHour)} - ${formatHour12(endHour)} (BST)`
+    : settings.withdraw_hours || '10:00 AM to 5:00 PM (17:00)'
   const numAmount = Number(amount || 0)
   const feeValue = numAmount > 0 ? Number((numAmount * (feePct / 100)).toFixed(2)) : 0
   const receiveValue = numAmount > 0 ? Number((numAmount - feeValue).toFixed(2)) : 0
+
+  const hasVip = Number(user?.vip_level || 0) >= 1
+  const curMins = timeLimitEnabled ? getDhakaMinutesClient() : null
+  const isWithdrawOpen =
+    !timeLimitEnabled ||
+    curMins === null ||
+    startHour === endHour ||
+    (startHour * 60 < endHour * 60
+      ? curMins >= startHour * 60 && curMins < endHour * 60
+      : curMins >= startHour * 60 || curMins < endHour * 60)
 
   const wallet = user?.boundWallet
 
   async function handleWithdraw(e) {
     e.preventDefault()
+    if (!hasVip) {
+      showToast('উত্তোলন করতে হলে কমপক্ষে VIP 1 কেনা থাকতে হবে।', 'error')
+      return
+    }
+    if (!isWithdrawOpen) {
+      showToast(`উত্তোলনের সময়: ${formatHour12(startHour)} থেকে ${formatHour12(endHour)} (বাংলাদেশ সময়)।`, 'error')
+      return
+    }
     if (!wallet) {
       showToast('Please bind your E-Wallet first.', 'error')
       onNavigate('wallet')
@@ -70,7 +119,7 @@ export default function WithdrawScreen({
         <button type="button" onClick={onBack} className="p-1.5 text-[#0e1c47] cursor-pointer" aria-label="Back">
           <ChevronLeft className="w-6 h-6" strokeWidth={2.4} />
         </button>
-        <h1 className="text-[20px] font-bold text-[#0e1c47]">Withdraw</h1>
+        <h1 className="text-[20px] font-bold text-[#0e1c47]">{isEn ? 'Withdraw' : 'উত্তোলন'}</h1>
         <div className="w-9" />
       </div>
 
@@ -78,7 +127,7 @@ export default function WithdrawScreen({
         {/* Red Available Balance Card */}
         <div className="gradient-red-card rounded-2xl p-5 text-white relative overflow-hidden shadow-[0_8px_22px_rgba(239,20,39,0.28)]">
           <div className="relative z-10">
-            <div className="text-[14px] text-white/90 font-medium">Available Balance</div>
+            <div className="text-[14px] text-white/90 font-medium">{isEn ? 'Available Balance' : 'উপলব্ধ ব্যালেন্স'}</div>
             <div className="mt-2 flex items-center gap-2.5">
               <span className="text-[31px] font-extrabold leading-none tracking-tight">
                 ৳{formatBDT(user?.balance)}
@@ -101,11 +150,23 @@ export default function WithdrawScreen({
           </div>
         </div>
 
+        {/* VIP / Time Window Status Warning */}
+        {!hasVip && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-[12.5px] font-semibold text-amber-800">
+            উত্তোলন করতে হলে কমপক্ষে <b>VIP 1</b> কেনা থাকতে হবে।
+          </div>
+        )}
+        {hasVip && !isWithdrawOpen && (
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3 text-[12.5px] font-semibold text-rose-700">
+            এখন উত্তোলন বন্ধ আছে। উত্তোলনের সময়: <b>{formatHour12(startHour)} - {formatHour12(endHour)}</b> (বাংলাদেশ সময়)।
+          </div>
+        )}
+
         {/* E-Wallet chip */}
         <div>
           <span className="inline-flex items-center gap-2 bg-[#ffe9eb] text-[#0e1c47] text-[14px] font-bold px-4 py-2 rounded-xl border border-[#ffd2d6]">
             <Wallet className="w-4 h-4 text-[#ef1427]" fill="#ef1427" />
-            E-Wallet
+            {isEn ? 'E-Wallet' : 'ই-ওয়ালেট'}
           </span>
         </div>
 
@@ -138,8 +199,12 @@ export default function WithdrawScreen({
               </>
             ) : (
               <>
-                <div className="text-[14px] font-extrabold text-[#ef1427]">No E-Wallet Bound</div>
-                <div className="text-[12.5px] text-slate-500">Tap here to bind bKash / Nagad / USDT</div>
+                <div className="text-[14px] font-extrabold text-[#ef1427]">
+                  {isEn ? 'No E-Wallet Bound' : 'কোনো ই-ওয়ালেট যুক্ত নেই'}
+                </div>
+                <div className="text-[12.5px] text-slate-500">
+                  {isEn ? 'Tap here to bind bKash / Nagad / USDT' : 'বিকাশ / নগদ / USDT যুক্ত করতে ট্যাপ করুন'}
+                </div>
               </>
             )}
           </div>
@@ -148,8 +213,12 @@ export default function WithdrawScreen({
         {/* Withdrawal Amount card */}
         <div className="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-[14.5px] font-bold text-[#0e1c47]">Withdrawal Amount</span>
-            <span className="text-[12px] font-semibold text-slate-500">Limits: ৳200 - ৳25,000</span>
+            <span className="text-[14.5px] font-bold text-[#0e1c47]">
+              {isEn ? 'Withdrawal Amount' : 'উত্তোলনের পরিমাণ'}
+            </span>
+            <span className="text-[12px] font-semibold text-slate-500">
+              {isEn ? `Limits: ৳${minBdt} - ৳25,000` : `সীমা: ৳${minBdt} - ৳25,000`}
+            </span>
           </div>
 
           <div className="grid grid-cols-4 gap-2">

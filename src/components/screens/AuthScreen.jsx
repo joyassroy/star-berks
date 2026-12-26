@@ -29,8 +29,33 @@ export default function AuthScreen({ initialMode = 'login', settings = {}, onSuc
   const [referCode, setReferCode] = useState('')
 
   const isRegister = mode === 'register'
-  const loginHero = settings.img_login_hero || '/images/hero-edp-auth.jpg'
-  const registerHero = settings.img_register_hero || '/images/hero-edp-register.jpg'
+  const heroImage = settings.img_login_hero || settings.img_register_hero || '/images/hero-edp-auth.jpg'
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      const params = new URLSearchParams(window.location.search)
+      const urlRef =
+        params.get('ref') ||
+        params.get('refer') ||
+        params.get('invite') ||
+        params.get('code') ||
+        ''
+      const cleanRef = urlRef.trim().toUpperCase()
+      if (cleanRef) {
+        setReferCode(cleanRef)
+        setMode('register')
+        sessionStorage.setItem('edp_ref_code', cleanRef)
+      } else {
+        const savedRef = sessionStorage.getItem('edp_ref_code')
+        if (savedRef) {
+          setReferCode(savedRef.trim().toUpperCase())
+        }
+      }
+    } catch {
+      // ignore URL parsing errors
+    }
+  }, [])
 
   useEffect(() => {
     function handleOutside(e) {
@@ -61,6 +86,13 @@ export default function AuthScreen({ initialMode = 'login', settings = {}, onSuc
         showToast(data.error || 'Authentication failed.', 'error')
         return
       }
+      if (isRegister && typeof window !== 'undefined') {
+        try {
+          sessionStorage.removeItem('edp_ref_code')
+        } catch {
+          // ignore
+        }
+      }
       showToast(isRegister ? 'Account registered successfully!' : 'Sign in successful!', 'success')
       await onSuccess()
     } catch {
@@ -72,24 +104,14 @@ export default function AuthScreen({ initialMode = 'login', settings = {}, onSuc
 
   return (
     <div className="min-h-dvh bg-white flex flex-col border-x-[2px] border-[#0a84ff]/30">
-      {/* Top Hydropower hero */}
-      <div className={`relative w-full overflow-hidden shrink-0 ${isRegister ? 'h-[215px]' : 'h-[250px]'}`}>
+      {/* Top Hydropower hero (consistent across Login & Register) */}
+      <div className="relative w-full overflow-hidden shrink-0 h-[240px]">
         <img
-          src={isRegister ? registerHero : loginHero}
+          src={heroImage}
           alt="EDP Hydropower"
           className="w-full h-full object-cover object-center"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#0436a6]/35 via-transparent to-transparent" />
-
-        {isRegister && (
-          <div className="absolute top-3 left-3.5 flex items-center gap-2 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]">
-            <BrandLogo size={36} className="p-[2px]" />
-            <div>
-              <div className="text-[16px] font-extrabold leading-none tracking-tight">EDP Hydropower</div>
-              <div className="text-[9.5px] font-medium opacity-95 mt-0.5">Powering Life, Enriching Future</div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Curved cyan-blue arch accent for Register */}
@@ -126,7 +148,7 @@ export default function AuthScreen({ initialMode = 'login', settings = {}, onSuc
               </div>
             )}
 
-            {/* Phone with clickable Country Code + Flag dropdown */}
+            {/* Phone with clickable +880 country code (no flag, no arrow) */}
             <div ref={dropdownRef} className="relative">
               <div className="flex items-center gap-2 h-[52px] px-2.5 rounded-full border-[1.5px] border-[#8cc5f8] bg-white focus-within:border-[#007aff] transition-colors shadow-[0_2px_8px_rgba(0,115,255,0.06)]">
                 {!isRegister && (
@@ -138,12 +160,10 @@ export default function AuthScreen({ initialMode = 'login', settings = {}, onSuc
                 <button
                   type="button"
                   onClick={() => setCountryOpen((o) => !o)}
-                  className={`flex items-center gap-1 text-[#0062e6] font-extrabold text-[14px] shrink-0 cursor-pointer py-1 px-1.5 rounded-full hover:bg-[#ebf4ff] transition-colors ${isRegister ? 'ml-1' : ''}`}
+                  className={`text-[#0062e6] font-extrabold text-[14.5px] shrink-0 cursor-pointer py-1 px-2 rounded-full hover:bg-[#ebf4ff] transition-colors ${isRegister ? 'ml-1' : ''}`}
                   aria-label="Select country code"
                 >
-                  <span className="text-[17px] leading-none">{country.flag}</span>
-                  <span>{country.code}</span>
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${countryOpen ? 'rotate-180' : ''}`} />
+                  {country.code}
                 </button>
 
                 <span className="w-[1.5px] h-6 bg-[#007aff]/60 shrink-0" />
@@ -158,7 +178,7 @@ export default function AuthScreen({ initialMode = 'login', settings = {}, onSuc
               </div>
 
               {countryOpen && (
-                <div className="absolute left-2 top-[58px] z-40 w-[210px] bg-white border border-[#cce3ff] rounded-2xl shadow-[0_12px_32px_rgba(0,70,180,0.16)] overflow-hidden py-1">
+                <div className="absolute left-2 top-[58px] z-40 w-[200px] bg-white border border-[#cce3ff] rounded-2xl shadow-[0_12px_32px_rgba(0,70,180,0.16)] overflow-hidden py-1">
                   {COUNTRIES.map((c) => {
                     const active = c.code === country.code
                     return (
@@ -173,10 +193,7 @@ export default function AuthScreen({ initialMode = 'login', settings = {}, onSuc
                           active ? 'bg-[#ebf4ff] text-[#0066ff]' : 'text-[#0e1c47] hover:bg-slate-50'
                         }`}
                       >
-                        <span className="flex items-center gap-2.5">
-                          <span className="text-[18px] leading-none">{c.flag}</span>
-                          <span>{c.name}</span>
-                        </span>
+                        <span>{c.name}</span>
                         <span className="font-bold text-[12.5px] opacity-85">{c.code}</span>
                       </button>
                     )

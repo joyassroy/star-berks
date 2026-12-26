@@ -10,7 +10,7 @@ export async function POST(req) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const body = await req.json()
-    const language = ALLOWED_LANGUAGES.includes(body.language) ? body.language : 'English'
+    const language = ALLOWED_LANGUAGES.includes(body.language) ? body.language : 'বাংলা'
     const db = await getMongoDb()
     await db.collection('users').updateOne({ id: Number(user.id) }, { $set: { language } })
     return NextResponse.json({ ok: true, language })

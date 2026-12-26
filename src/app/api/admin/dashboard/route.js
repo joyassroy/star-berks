@@ -38,7 +38,7 @@ export async function GET() {
       total_income: u.total_income,
       today_income: u.today_income,
       refer_code: u.refer_code,
-      language: u.language || 'English',
+      language: u.language || 'বাংলা',
       has_withdraw_password: u.withdraw_password_hash ? 1 : 0,
       wallet_type: w?.wallet_type || null,
       wallet_address: w?.account_address || null,

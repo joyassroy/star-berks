@@ -16,6 +16,7 @@ import TeamScreen from './screens/TeamScreen'
 import FaqScreen from './screens/FaqScreen'
 import AboutScreen from './screens/AboutScreen'
 import AccountModals from './AccountModals'
+import HomeNoticeModal from './HomeNoticeModal'
 import BottomNav from './BottomNav'
 import Toast from './Toast'
 import { SupportFloatButton } from './BrandAssets'
@@ -36,8 +37,30 @@ export default function AppClient({
   const [faqs, setFaqs] = useState(initialFaqs)
   const [screen, setScreen] = useState('home')
   const [modal, setModal] = useState(null)
+  const [homeNoticeOpen, setHomeNoticeOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const [installPrompt, setInstallPrompt] = useState(null)
+
+  const homeNoticeEnabled = String(settings.home_notice_enabled ?? '1') === '1'
+  const homeNoticeBody = String(settings.home_notice_body || '').trim()
+
+  useEffect(() => {
+    if (user && screen === 'home' && homeNoticeEnabled && homeNoticeBody) {
+      setHomeNoticeOpen(true)
+    } else if (screen !== 'home') {
+      setHomeNoticeOpen(false)
+    }
+  }, [user, screen, homeNoticeEnabled, homeNoticeBody])
+
+  const handleNavigate = useCallback(
+    (nextScreen) => {
+      setScreen(nextScreen)
+      if (nextScreen === 'home' && homeNoticeEnabled && homeNoticeBody) {
+        setHomeNoticeOpen(true)
+      }
+    },
+    [homeNoticeEnabled, homeNoticeBody]
+  )
 
   useEffect(() => {
     const onBeforeInstall = (e) => {
@@ -112,7 +135,7 @@ export default function AppClient({
     )
   }
 
-  const lang = user.language || 'English'
+  const lang = user.language || 'বাংলা'
   const showBottomNav = screen !== 'deposit'
   const navActive =
     screen === 'home'
@@ -142,7 +165,7 @@ export default function AppClient({
       <Toast toast={toast} onClose={() => setToast(null)} />
 
       {screen === 'home' && (
-        <HomeScreen user={user} settings={settings} onNavigate={setScreen} onOpenModal={setModal} />
+        <HomeScreen user={user} settings={settings} onNavigate={handleNavigate} onOpenModal={setModal} />
       )}
 
       {screen === 'power' && (
@@ -195,6 +218,7 @@ export default function AppClient({
       {screen === 'wallet' && (
         <WalletScreen
           user={user}
+          lang={lang}
           onBack={() => setScreen('account')}
           onRefresh={refreshMe}
           showToast={showToast}
@@ -205,6 +229,7 @@ export default function AppClient({
       {screen === 'withdraw' && (
         <WithdrawScreen
           user={user}
+          lang={lang}
           settings={settings}
           onBack={() => setScreen('home')}
           onNavigate={setScreen}
@@ -217,6 +242,7 @@ export default function AppClient({
 
       {screen === 'deposit-history' && (
         <DepositHistoryScreen
+          lang={lang}
           onBack={() => setScreen('account')}
           onOpenSupport={() => setModal('support')}
         />
@@ -224,13 +250,14 @@ export default function AppClient({
 
       {screen === 'withdraw-history' && (
         <WithdrawHistoryScreen
+          lang={lang}
           onBack={() => setScreen('account')}
           onOpenSupport={() => setModal('support')}
         />
       )}
 
       {screen === 'record' && (
-        <RecordScreen onBack={() => setScreen('account')} />
+        <RecordScreen lang={lang} onBack={() => setScreen('account')} />
       )}
 
       {screen === 'team' && (
@@ -250,7 +277,7 @@ export default function AppClient({
       {showBottomNav && (
         <BottomNav
           active={navActive}
-          onNavigate={setScreen}
+          onNavigate={handleNavigate}
           lang={lang}
           workColor={workColor}
           accountLabel={accountLabel}
@@ -265,6 +292,13 @@ export default function AppClient({
         onClose={() => setModal(null)}
         onRefresh={refreshMe}
         showToast={showToast}
+      />
+
+      <HomeNoticeModal
+        open={homeNoticeOpen}
+        title={settings.home_notice_title || 'Notice'}
+        body={homeNoticeBody}
+        onClose={() => setHomeNoticeOpen(false)}
       />
     </div>
   )

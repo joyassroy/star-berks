@@ -8,6 +8,25 @@ const DAILY_COMMISSION_RATES = [
   { level: 3, rate: 0.03, label: '3%' },
 ]
 
+function getDhakaDateStr(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Dhaka',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
+}
+
+function getOwnedVips(dbUser) {
+  if (Array.isArray(dbUser.owned_vips) && dbUser.owned_vips.length > 0) {
+    return [...new Set(dbUser.owned_vips.map(Number).filter((n) => n > 0))].sort((a, b) => a - b)
+  }
+  if (Number(dbUser.vip_level || 0) > 0) {
+    return [Number(dbUser.vip_level)]
+  }
+  return []
+}
+
 export async function POST() {
   try {
     const user = await getSessionUser()
@@ -17,19 +36,38 @@ export async function POST() {
     const dbUser = await db.collection('users').findOne({ id: Number(user.id) })
     if (!dbUser) return NextResponse.json({ error: 'User not found.' }, { status: 404 })
 
+    // Daily check by Bangladesh calendar date (once per day, 12:00 AM - 11:59 PM BST)
     const now = new Date()
-    const todayStr = now.toISOString().slice(0, 10)
-    if (dbUser.last_power_at && String(dbUser.last_power_at).slice(0, 10) === todayStr) {
+    const todayStr = getDhakaDateStr(now)
+    const lastDateStr = dbUser.last_power_date
+      ? String(dbUser.last_power_date)
+      : dbUser.last_power_at
+      ? String(dbUser.last_power_at).slice(0, 10)
+      : ''
+
+    if (lastDateStr === todayStr) {
       return NextResponse.json(
-        { error: 'Today power session is already completed. Come back tomorrow!' },
+        { error: 'আজকের কাজ সম্পন্ন হয়েছে। আগামীকাল (রাত ১২টার পর) আবার চেষ্টা করুন!' },
         { status: 400 }
       )
     }
 
+    // Sum daily_income of ALL owned VIP plans
+    const ownedVips = getOwnedVips(dbUser)
     let reward = 0.67
-    if (Number(dbUser.vip_level) > 0) {
-      const plan = await db.collection('equipment_plans').findOne({ level: Number(dbUser.vip_level) })
-      if (plan) reward = Number(plan.daily_income)
+    let vipLabel = 'VIP0'
+
+    if (ownedVips.length > 0) {
+      const ownedPlans = await db
+        .collection('equipment_plans')
+        .find({ level: { $in: ownedVips } })
+        .sort({ level: 1 })
+        .toArray()
+
+      if (ownedPlans.length > 0) {
+        reward = round2(ownedPlans.reduce((sum, p) => sum + Number(p.daily_income || 0), 0))
+        vipLabel = ownedPlans.map((p) => `VIP${p.level}`).join(' + ')
+      }
     }
 
     const timestamp = formatTimestamp(now)
@@ -39,8 +77,9 @@ export async function POST() {
         $set: {
           balance: round2(Number(dbUser.balance) + reward),
           total_income: round2(Number(dbUser.total_income) + reward),
-          today_income: round2(Number(dbUser.today_income) + reward),
+          today_income: round2(lastDateStr === todayStr ? Number(dbUser.today_income) + reward : reward),
           last_power_at: timestamp,
+          last_power_date: todayStr,
         },
       }
     )
@@ -49,7 +88,7 @@ export async function POST() {
     await db.collection('user_records').insertOne({
       id: recId,
       user_id: Number(user.id),
-      title: `Start Power Reward (VIP${dbUser.vip_level})`,
+      title: `Start Power Reward (${vipLabel})`,
       category: 'Power',
       amount: reward,
       created_at: timestamp,

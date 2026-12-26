@@ -5,7 +5,7 @@ import { ArrowLeft, CheckCircle2 } from 'lucide-react'
 import { t } from '@/lib/i18n'
 
 export default function EquipmentScreen({ user, plans = [], onBack, onRefresh, showToast }) {
-  const lang = user?.language || 'English'
+  const lang = user?.language || 'বাংলা'
   const [upgradingLevel, setUpgradingLevel] = useState(null)
 
   async function handleUpgrade(plan) {
@@ -51,7 +51,13 @@ export default function EquipmentScreen({ user, plans = [], onBack, onRefresh, s
       {/* VIP Cards */}
       <div className="px-3 mt-4 space-y-4">
         {plans.map((plan) => {
-          const isCurrentOrLower = (user?.vip_level || 0) >= plan.level
+          const ownedVips =
+            Array.isArray(user?.owned_vips) && user.owned_vips.length > 0
+              ? user.owned_vips.map(Number)
+              : Number(user?.vip_level || 0) > 0
+              ? [Number(user.vip_level)]
+              : []
+          const isOwned = ownedVips.includes(Number(plan.level))
           return (
             <div
               key={plan.id}
@@ -98,15 +104,15 @@ export default function EquipmentScreen({ user, plans = [], onBack, onRefresh, s
 
                 <button
                   type="button"
-                  disabled={isCurrentOrLower || upgradingLevel === plan.level}
+                  disabled={isOwned || upgradingLevel === plan.level}
                   onClick={() => handleUpgrade(plan)}
                   className={`h-[34px] min-w-[78px] px-3 rounded-full text-white font-bold text-[13px] flex items-center justify-center gap-1 shrink-0 shadow-sm active:scale-95 transition-transform cursor-pointer ${
-                    isCurrentOrLower
+                    isOwned
                       ? 'bg-[#64748b] opacity-80 cursor-default'
                       : 'bg-[#1bb527] hover:bg-[#179e22]'
                   }`}
                 >
-                  {isCurrentOrLower ? (
+                  {isOwned ? (
                     <>
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       {t(lang, 'active')}

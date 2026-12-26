@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 
-export default function WithdrawHistoryScreen({ onBack, onOpenSupport }) {
+export default function WithdrawHistoryScreen({ lang = 'বাংলা', onBack }) {
+  const isEn = lang === 'English'
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -20,15 +21,21 @@ export default function WithdrawHistoryScreen({ onBack, onOpenSupport }) {
         <button type="button" onClick={onBack} className="p-1.5 text-[#0e1c47] cursor-pointer" aria-label="Back">
           <ChevronLeft className="w-7 h-7" strokeWidth={2.3} />
         </button>
-        <h1 className="text-[24px] font-extrabold text-[#0b1f54]">Withdrawal history</h1>
+        <h1 className="text-[22px] font-extrabold text-[#0b1f54]">
+          {isEn ? 'Withdrawal history' : 'উত্তোলন হিস্টোরি'}
+        </h1>
         <div className="w-9" />
       </div>
 
       <div className="px-3 space-y-3.5 mt-1">
         {loading ? (
-          <div className="text-center py-12 text-slate-500 text-sm font-medium">Loading withdrawal history...</div>
+          <div className="text-center py-12 text-slate-500 text-sm font-medium">
+            {isEn ? 'Loading withdrawal history...' : 'উত্তোলন হিস্টোরি লোড হচ্ছে...'}
+          </div>
         ) : items.length === 0 ? (
-          <div className="text-center py-12 text-slate-500 text-sm font-medium">No withdrawal records yet.</div>
+          <div className="text-center py-12 text-slate-500 text-sm font-medium">
+            {isEn ? 'No withdrawal records yet.' : 'এখনো কোনো উত্তোলন রেকর্ড নেই।'}
+          </div>
         ) : (
           items.map((item) => {
             const statusColor =
@@ -37,6 +44,13 @@ export default function WithdrawHistoryScreen({ onBack, onOpenSupport }) {
                 : item.status === 'Rejected'
                 ? 'text-[#ef1427]'
                 : 'text-[#fbbf24]'
+            const statusText = isEn
+              ? item.status
+              : item.status === 'Completed'
+              ? 'সম্পন্ন'
+              : item.status === 'Rejected'
+              ? 'বাতিল'
+              : 'অপেক্ষমাণ'
 
             return (
               <div
@@ -45,24 +59,24 @@ export default function WithdrawHistoryScreen({ onBack, onOpenSupport }) {
               >
                 <div className="flex items-center justify-between mb-3">
                   <span className="bg-[#e81224] text-white text-[13px] font-bold px-4 py-1 rounded-full">
-                    Withdraw
+                    {isEn ? 'Withdraw' : 'উত্তোলন'}
                   </span>
-                  <span className={`text-[15px] font-bold ${statusColor}`}>{item.status}</span>
+                  <span className={`text-[15px] font-bold ${statusColor}`}>{statusText}</span>
                 </div>
 
                 <div className="space-y-1.5 text-[14.5px]">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#0e1c47] font-medium">Balance</span>
+                    <span className="text-[#0e1c47] font-medium">{isEn ? 'Balance' : 'পরিমাণ'}</span>
                     <span className="text-[#fbbf24] font-extrabold text-[15.5px]">
                       {item.display_amount}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#0e1c47] font-medium">Type</span>
+                    <span className="text-[#0e1c47] font-medium">{isEn ? 'Type' : 'মাধ্যম'}</span>
                     <span className="text-[#0e1c47] font-semibold">{item.method}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#0e1c47] font-medium">Time</span>
+                    <span className="text-[#0e1c47] font-medium">{isEn ? 'Time' : 'সময়'}</span>
                     <span className="text-[#0e1c47] font-medium text-[13.5px]">{item.created_at}</span>
                   </div>
                 </div>
@@ -73,7 +87,7 @@ export default function WithdrawHistoryScreen({ onBack, onOpenSupport }) {
 
         {!loading && (
           <div className="text-center py-3 text-[15px] font-extrabold text-[#0b1f54]">
-            No more
+            {isEn ? 'No more' : 'আর কিছু নেই'}
           </div>
         )}
       </div>

@@ -4,7 +4,7 @@ import React, { useState } from 'react'
 import { ChevronLeft, HelpCircle, ChevronDown } from 'lucide-react'
 import { t } from '@/lib/i18n'
 
-export default function FaqScreen({ lang = 'English', faqs = [], onBack }) {
+export default function FaqScreen({ lang = 'বাংলা', faqs = [], onBack }) {
   const [openId, setOpenId] = useState(faqs[0]?.id || null)
 
   return (

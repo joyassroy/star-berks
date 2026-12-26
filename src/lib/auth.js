@@ -57,21 +57,30 @@ export async function getSessionUser() {
 
   const wallet = await db.collection('bound_wallets').findOne({ user_id: Number(row.id) })
 
+  const ownedVips =
+    Array.isArray(row.owned_vips) && row.owned_vips.length > 0
+      ? [...new Set(row.owned_vips.map(Number).filter((n) => n > 0))].sort((a, b) => a - b)
+      : Number(row.vip_level || 0) > 0
+      ? [Number(row.vip_level)]
+      : []
+
   return {
     id: row.id,
     uid: row.uid,
     name: row.name,
     phone: row.phone,
     vip_level: row.vip_level,
+    owned_vips: ownedVips,
     balance: row.balance,
     recharge_total: row.recharge_total,
     total_income: row.total_income,
     today_income: row.today_income,
     refer_code: row.refer_code,
     referred_by: row.referred_by || null,
-    language: row.language || 'English',
+    language: row.language || 'বাংলা',
     avatar: row.avatar || '/images/avatar.jpg',
     last_power_at: row.last_power_at || null,
+    last_power_date: row.last_power_date || null,
     created_at: row.created_at,
     hasWithdrawPassword: Boolean(row.withdraw_password_hash),
     boundWallet: wallet
