@@ -1212,9 +1212,9 @@ function SettingsTab({ settings, onRefresh, showToast }) {
   return (
     <form onSubmit={save} className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-3">
       <div className="text-xs font-extrabold text-sky-400">Customer Service &amp; Global Settings</div>
-      <Field label="Telegram Support (@username or URL)" value={form.telegram_support || ''} onChange={(v) => setForm({ ...form, telegram_support: v })} />
-      <Field label="Telegram Group Link (URL or @group)" value={form.telegram_group || ''} onChange={(v) => setForm({ ...form, telegram_group: v })} />
-      <Field label="WhatsApp Support (Number or URL)" value={form.whatsapp_support || ''} onChange={(v) => setForm({ ...form, whatsapp_support: v })} />
+      <Field label="1. Telegram Admin (@username or URL)" value={form.telegram_support || ''} onChange={(v) => setForm({ ...form, telegram_support: v })} />
+      <Field label="2. Telegram Group Link (URL or @group)" value={form.telegram_group || ''} onChange={(v) => setForm({ ...form, telegram_group: v })} />
+      <Field label="3. WhatsApp Support (Number or URL)" value={form.whatsapp_support || ''} onChange={(v) => setForm({ ...form, whatsapp_support: v })} />
       <div>
         <label className="text-[11px] text-slate-400 block mb-1">Support Note</label>
         <textarea

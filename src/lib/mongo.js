@@ -2,9 +2,9 @@ import crypto from 'node:crypto'
 import { MongoClient } from 'mongodb'
 
 const DEFAULT_SETTINGS = [
-  { key: 'telegram_support', value: '@jexo_support' },
+  { key: 'telegram_support', value: '' },
   { key: 'telegram_group', value: '' },
-  { key: 'whatsapp_support', value: '+880 1700-000000' },
+  { key: 'whatsapp_support', value: '' },
   {
     key: 'support_note',
     value: 'Contact our official support team on Telegram or WhatsApp for deposits, withdrawals, or VIP equipment help.',

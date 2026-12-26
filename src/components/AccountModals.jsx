@@ -342,27 +342,35 @@ function NoticeList({ notices }) {
 }
 
 function SupportContent({ settings = {}, showToast }) {
-  const tg = settings.telegram_support || '@jexo_support'
+  const tgAdmin = String(settings.telegram_support || '').trim()
   const tgGroup = String(settings.telegram_group || '').trim()
-  const wa = settings.whatsapp_support || '+880 1700-000000'
-  const note =
-    settings.support_note ||
-    'Contact our official support team on Telegram or WhatsApp for deposits, withdrawals, or VIP equipment help.'
+  const wa = String(settings.whatsapp_support || '').trim()
+  const note = String(settings.support_note || '').trim()
 
-  function openOrCopy(val, label) {
-    if (!val) return
+  function openLink(val, type) {
+    if (!val) {
+      showToast('অ্যাডমিন প্যানেল থেকে এখনো লিংক যুক্ত করা হয়নি।', 'error')
+      return
+    }
     const isUrl = /^https?:\/\//i.test(val)
     const isTme = /^t\.me\//i.test(val)
     if (isUrl || isTme) {
       window.open(isUrl ? val : `https://${val}`, '_blank', 'noopener,noreferrer')
       return
     }
-    if (val.startsWith('@') && label.includes('Group')) {
+    if (type === 'telegram' && val.startsWith('@')) {
       window.open(`https://t.me/${val.slice(1)}`, '_blank', 'noopener,noreferrer')
       return
     }
+    if (type === 'whatsapp') {
+      const digits = val.replace(/\D/g, '')
+      if (digits.length >= 8) {
+        window.open(`https://wa.me/${digits}`, '_blank', 'noopener,noreferrer')
+        return
+      }
+    }
     navigator.clipboard?.writeText(val).catch(() => {})
-    showToast(`${label}: ${val}`, 'success')
+    showToast(`Copied: ${val}`, 'success')
   }
 
   return (
@@ -371,34 +379,56 @@ function SupportContent({ settings = {}, showToast }) {
         <Headphones className="w-7 h-7" />
       </div>
       <div className="text-sm font-bold text-[#0e1c47]">24/7 Live Customer Support</div>
-      <p className="text-xs text-slate-600 leading-relaxed">{note}</p>
-      <div className="grid grid-cols-2 gap-2.5 pt-2">
+      {note && <p className="text-xs text-slate-600 leading-relaxed">{note}</p>}
+
+      <div className="space-y-2.5 pt-2">
+        {/* 1. Telegram Admin */}
         <button
           type="button"
-          onClick={() => openOrCopy(tg, 'Telegram support')}
-          className="h-11 rounded-xl bg-[#0088cc] text-white font-bold text-sm cursor-pointer"
+          onClick={() => openLink(tgAdmin, 'telegram')}
+          className={`w-full h-11 px-4 rounded-xl font-bold text-sm flex items-center justify-between cursor-pointer active:scale-[0.99] transition ${
+            tgAdmin
+              ? 'bg-[#0088cc] text-white shadow-sm'
+              : 'bg-slate-100 text-slate-400 border border-slate-200'
+          }`}
         >
-          Telegram
+          <span>Telegram Admin</span>
+          <span className="text-[11.5px] font-semibold truncate max-w-[55%] opacity-90">
+            {tgAdmin || 'Not set'}
+          </span>
         </button>
+
+        {/* 2. Telegram Group */}
         <button
           type="button"
-          onClick={() => openOrCopy(wa, 'WhatsApp support')}
-          className="h-11 rounded-xl bg-[#25D366] text-white font-bold text-sm cursor-pointer"
+          onClick={() => openLink(tgGroup, 'telegram')}
+          className={`w-full h-11 px-4 rounded-xl font-bold text-sm flex items-center justify-between cursor-pointer active:scale-[0.99] transition ${
+            tgGroup
+              ? 'bg-gradient-to-r from-[#0088cc] to-[#00b4ff] text-white shadow-sm'
+              : 'bg-slate-100 text-slate-400 border border-slate-200'
+          }`}
         >
-          WhatsApp
+          <span>Telegram Group</span>
+          <span className="text-[11.5px] font-semibold truncate max-w-[55%] opacity-90">
+            {tgGroup || 'Not set'}
+          </span>
         </button>
-      </div>
-      {tgGroup && (
+
+        {/* 3. WhatsApp */}
         <button
           type="button"
-          onClick={() => openOrCopy(tgGroup, 'Telegram Group')}
-          className="w-full h-11 rounded-xl bg-gradient-to-r from-[#0088cc] to-[#00b4ff] text-white font-bold text-sm cursor-pointer shadow-sm active:scale-[0.99] transition"
+          onClick={() => openLink(wa, 'whatsapp')}
+          className={`w-full h-11 px-4 rounded-xl font-bold text-sm flex items-center justify-between cursor-pointer active:scale-[0.99] transition ${
+            wa
+              ? 'bg-[#25D366] text-white shadow-sm'
+              : 'bg-slate-100 text-slate-400 border border-slate-200'
+          }`}
         >
-          Join Telegram Group
+          <span>WhatsApp</span>
+          <span className="text-[11.5px] font-semibold truncate max-w-[55%] opacity-90">
+            {wa || 'Not set'}
+          </span>
         </button>
-      )}
-      <div className="text-[11px] text-slate-500 pt-1 break-all">
-        Telegram: <b>{tg}</b> · WhatsApp: <b>{wa}</b>
       </div>
     </div>
   )
