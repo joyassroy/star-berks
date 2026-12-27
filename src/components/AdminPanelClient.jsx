@@ -1221,9 +1221,9 @@ function SettingsTab({ settings, onRefresh, showToast }) {
   return (
     <form onSubmit={save} className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-3">
       <div className="text-xs font-extrabold text-sky-400">Customer Service &amp; Global Settings</div>
-      <Field label="1. টেলিগ্রাম কাস্টমার সার্ভিস (@username or URL)" value={form.telegram_support || ''} onChange={(v) => setForm({ ...form, telegram_support: v })} />
-      <Field label="2. টেলিগ্রাম অফিসিয়াল গ্রুপ (URL or @group)" value={form.telegram_group || ''} onChange={(v) => setForm({ ...form, telegram_group: v })} />
-      <Field label="3. Whatsapp কাস্টমার সার্ভিস (Number or URL)" value={form.whatsapp_support || ''} onChange={(v) => setForm({ ...form, whatsapp_support: v })} />
+      <Field label="1. WA Customer Service (Number or URL)" value={form.whatsapp_support || ''} onChange={(v) => setForm({ ...form, whatsapp_support: v })} />
+      <Field label="2. Telegram Official Group (URL or @group)" value={form.telegram_group || ''} onChange={(v) => setForm({ ...form, telegram_group: v })} />
+      <Field label="3. Telegram Official Channel (URL or @channel)" value={form.telegram_support || ''} onChange={(v) => setForm({ ...form, telegram_support: v })} />
       <div>
         <label className="text-[11px] text-slate-400 block mb-1">Support Note</label>
         <textarea

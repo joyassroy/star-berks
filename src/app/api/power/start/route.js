@@ -52,9 +52,9 @@ export async function POST() {
       )
     }
 
-    // Sum daily_income of ALL owned VIP plans
+    // Sum daily_income of ALL owned VIP plans (free VIP0 daily reward is ৳10)
     const ownedVips = getOwnedVips(dbUser)
-    let reward = 0.67
+    let reward = 10
     let vipLabel = 'VIP0'
 
     if (ownedVips.length > 0) {

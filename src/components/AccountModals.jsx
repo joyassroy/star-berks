@@ -390,64 +390,43 @@ function SupportContent({ user, settings = {}, showToast }) {
       {note && <p className="text-xs text-slate-600 leading-relaxed">{note}</p>}
 
       <div className="space-y-2.5 pt-2">
-        {/* 1. Telegram Customer Service */}
+        {/* 1. WA Customer Service */}
         <button
           type="button"
-          onClick={() => openLink(tgAdmin, 'telegram')}
-          className={`w-full h-11 px-4 rounded-xl font-bold text-[13.5px] flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition ${
-            tgAdmin
-              ? 'bg-[#0088cc] text-white shadow-sm'
+          onClick={() => openLink(wa, 'whatsapp')}
+          className={`w-full h-11 px-4 rounded-xl font-bold text-[14px] flex items-center justify-center cursor-pointer active:scale-[0.99] transition ${
+            wa
+              ? 'bg-[#25D366] text-white shadow-sm'
               : 'bg-slate-100 text-slate-400 border border-slate-200'
           }`}
         >
-          <span className="truncate">
-            {isEn ? 'Telegram Customer Service' : 'টেলিগ্রাম কাস্টমার সার্ভিস'}
-          </span>
-          {tgAdmin && (
-            <span className="text-[11px] font-semibold truncate max-w-[40%] opacity-90">
-              {tgAdmin}
-            </span>
-          )}
+          WA Customer Service
         </button>
 
         {/* 2. Telegram Official Group */}
         <button
           type="button"
           onClick={() => openLink(tgGroup, 'telegram')}
-          className={`w-full h-11 px-4 rounded-xl font-bold text-[13.5px] flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition ${
+          className={`w-full h-11 px-4 rounded-xl font-bold text-[14px] flex items-center justify-center cursor-pointer active:scale-[0.99] transition ${
             tgGroup
               ? 'bg-gradient-to-r from-[#0088cc] to-[#00b4ff] text-white shadow-sm'
               : 'bg-slate-100 text-slate-400 border border-slate-200'
           }`}
         >
-          <span className="truncate">
-            {isEn ? 'Telegram Official Group' : 'টেলিগ্রাম অফিসিয়াল গ্রুপ'}
-          </span>
-          {tgGroup && (
-            <span className="text-[11px] font-semibold truncate max-w-[40%] opacity-90">
-              {tgGroup}
-            </span>
-          )}
+          Telegram Official Group
         </button>
 
-        {/* 3. WhatsApp Customer Service */}
+        {/* 3. Telegram Official Channel */}
         <button
           type="button"
-          onClick={() => openLink(wa, 'whatsapp')}
-          className={`w-full h-11 px-4 rounded-xl font-bold text-[13.5px] flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition ${
-            wa
-              ? 'bg-[#25D366] text-white shadow-sm'
+          onClick={() => openLink(tgAdmin, 'telegram')}
+          className={`w-full h-11 px-4 rounded-xl font-bold text-[14px] flex items-center justify-center cursor-pointer active:scale-[0.99] transition ${
+            tgAdmin
+              ? 'bg-[#0088cc] text-white shadow-sm'
               : 'bg-slate-100 text-slate-400 border border-slate-200'
           }`}
         >
-          <span className="truncate">
-            {isEn ? 'WhatsApp Customer Service' : 'Whatsapp কাস্টমার সার্ভিস'}
-          </span>
-          {wa && (
-            <span className="text-[11px] font-semibold truncate max-w-[40%] opacity-90">
-              {wa}
-            </span>
-          )}
+          Telegram Official Channel
         </button>
       </div>
     </div>

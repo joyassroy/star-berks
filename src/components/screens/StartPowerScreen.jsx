@@ -44,7 +44,7 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
   const estimatedReward =
     ownedPlans.length > 0
       ? ownedPlans.reduce((sum, p) => sum + Number(p.daily_income || 0), 0)
-      : 0.67
+      : 10
 
   const vipSummary =
     ownedPlans.length > 0
