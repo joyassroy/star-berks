@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getMongoDb, getNextId, formatTimestamp } from '@/lib/mongo'
+import { getMongoDb, getNextId, formatTimestamp, logAdminAudit } from '@/lib/mongo'
 
 export async function POST(req) {
   const admin = await getAdminSession()
@@ -33,6 +33,13 @@ export async function POST(req) {
       created_at: formatTimestamp(),
     })
 
+    await logAdminAudit(db, {
+      adminUsername: admin.username,
+      action: 'PAYMENT_ADDED',
+      target: `${method} — ${label}`,
+      details: `${accountValue} (${channel})`,
+    })
+
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error('Payment create error:', err)
@@ -60,6 +67,12 @@ export async function PATCH(req) {
     const db = await getMongoDb()
     if (body.resetUsed && id) {
       await db.collection('payment_methods').updateOne({ id }, { $set: { used_amount: 0 } })
+      await logAdminAudit(db, {
+        adminUsername: admin.username,
+        action: 'PAYMENT_RESET_USAGE',
+        target: `${method} — ${label}`,
+        details: `ID: #${id} used_amount reset to 0`,
+      })
       return NextResponse.json({ ok: true })
     }
 
@@ -74,6 +87,13 @@ export async function PATCH(req) {
     }
 
     await db.collection('payment_methods').updateOne({ id }, { $set: updates })
+
+    await logAdminAudit(db, {
+      adminUsername: admin.username,
+      action: 'PAYMENT_UPDATED',
+      target: `${method} — ${label}`,
+      details: `${accountValue} · Active: ${isActive ? 'ON' : 'OFF'}`,
+    })
 
     return NextResponse.json({ ok: true })
   } catch (err) {
@@ -93,6 +113,11 @@ export async function DELETE(req) {
 
     const db = await getMongoDb()
     await db.collection('payment_methods').deleteOne({ id })
+    await logAdminAudit(db, {
+      adminUsername: admin.username,
+      action: 'PAYMENT_DELETED',
+      target: `Payment #${id}`,
+    })
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error('Payment delete error:', err)

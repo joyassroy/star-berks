@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getMongoDb, getNextId } from '@/lib/mongo'
+import { getMongoDb, getNextId, logAdminAudit } from '@/lib/mongo'
 
 export async function POST(req) {
   const admin = await getAdminSession()
@@ -17,6 +17,11 @@ export async function POST(req) {
     const db = await getMongoDb()
     const id = await getNextId(db, 'faqs')
     await db.collection('faqs').insertOne({ id, question, answer })
+    await logAdminAudit(db, {
+      adminUsername: admin.username,
+      action: 'FAQ_ADDED',
+      target: `FAQ #${id}: ${question}`,
+    })
     return NextResponse.json({ ok: true, id })
   } catch (err) {
     console.error('FAQ create error:', err)
@@ -34,5 +39,10 @@ export async function DELETE(req) {
 
   const db = await getMongoDb()
   await db.collection('faqs').deleteOne({ id })
+  await logAdminAudit(db, {
+    adminUsername: admin.username,
+    action: 'FAQ_DELETED',
+    target: `FAQ #${id}`,
+  })
   return NextResponse.json({ ok: true })
 }

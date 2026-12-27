@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getMongoDb } from '@/lib/mongo'
+import { getMongoDb, logAdminAudit } from '@/lib/mongo'
 
 const ALLOWED_KEYS = [
   'telegram_support',
@@ -56,6 +56,7 @@ export async function PATCH(req) {
     const body = await req.json()
     const db = await getMongoDb()
 
+    const updatedKeys = []
     for (const key of ALLOWED_KEYS) {
       if (body[key] !== undefined) {
         await db.collection('site_settings').updateOne(
@@ -63,7 +64,17 @@ export async function PATCH(req) {
           { $set: { key, value: String(body[key]).trim() } },
           { upsert: true }
         )
+        updatedKeys.push(key)
       }
+    }
+
+    if (updatedKeys.length > 0) {
+      await logAdminAudit(db, {
+        adminUsername: admin.username,
+        action: 'SETTINGS_UPDATED',
+        target: `${updatedKeys.length} setting(s)`,
+        details: updatedKeys.join(', '),
+      })
     }
 
     return NextResponse.json({ ok: true })

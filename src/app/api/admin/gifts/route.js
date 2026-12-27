@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getMongoDb } from '@/lib/mongo'
+import { getMongoDb, logAdminAudit } from '@/lib/mongo'
 
 export async function POST(req) {
   const admin = await getAdminSession()
@@ -37,6 +37,13 @@ export async function POST(req) {
       { upsert: true }
     )
 
+    await logAdminAudit(db, {
+      adminUsername: admin.username,
+      action: 'GIFT_SAVED',
+      target: `Code: ${code}`,
+      details: `Max ৳${amount} · Limit: ${maxClaims > 0 ? `${maxClaims} users` : 'Unlimited'}`,
+    })
+
     return NextResponse.json({ ok: true })
   } catch {
     return NextResponse.json({ error: 'Failed to save gift code.' }, { status: 500 })
@@ -53,5 +60,10 @@ export async function DELETE(req) {
 
   const db = await getMongoDb()
   await db.collection('gift_codes').deleteOne({ code })
+  await logAdminAudit(db, {
+    adminUsername: admin.username,
+    action: 'GIFT_DELETED',
+    target: `Code: ${code}`,
+  })
   return NextResponse.json({ ok: true })
 }

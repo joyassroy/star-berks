@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getMongoDb, getNextId, getSiteConfig, formatTimestamp, round2 } from '@/lib/mongo'
+import { getMongoDb, getNextId, getSiteConfig, formatTimestamp, round2, logAdminAudit } from '@/lib/mongo'
 
 export async function PATCH(req) {
   const admin = await getAdminSession()
@@ -86,6 +86,13 @@ export async function PATCH(req) {
         }
       }
     }
+
+    await logAdminAudit(db, {
+      adminUsername: admin.username,
+      action: status === 'Success' ? 'DEPOSIT_APPROVED' : 'DEPOSIT_REJECTED',
+      target: `Deposit #${id} (${deposit.display_amount} ${deposit.method})`,
+      details: `User ID: ${deposit.user_id}${deposit.txid ? ` · TxID: ${deposit.txid}` : ''}`,
+    })
 
     return NextResponse.json({ ok: true })
   } catch (err) {

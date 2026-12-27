@@ -9,7 +9,7 @@ export async function GET() {
   }
 
   const db = await getMongoDb()
-  const [rawUsers, rawWallets, rawDeposits, rawWithdrawals, rawPayments, rawPlans, rawNotices, rawGifts, config] =
+  const [rawUsers, rawWallets, rawDeposits, rawWithdrawals, rawPayments, rawPlans, rawNotices, rawGifts, rawAuditLogs, config] =
     await Promise.all([
       db.collection('users').find({}).sort({ id: -1 }).toArray(),
       db.collection('bound_wallets').find({}).toArray(),
@@ -19,6 +19,7 @@ export async function GET() {
       db.collection('equipment_plans').find({}).sort({ level: 1 }).toArray(),
       db.collection('notices').find({}).sort({ id: -1 }).toArray(),
       db.collection('gift_codes').find({}).toArray(),
+      db.collection('audit_logs').find({}).sort({ id: -1 }).limit(200).toArray(),
       getSiteConfig(db),
     ])
 
@@ -77,5 +78,6 @@ export async function GET() {
     plans: rawPlans.map(stripMongoId),
     notices: rawNotices.map(stripMongoId),
     giftCodes: rawGifts.map(stripMongoId),
+    auditLogs: rawAuditLogs.map(stripMongoId),
   })
 }

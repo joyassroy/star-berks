@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getMongoDb, getNextId, formatTimestamp } from '@/lib/mongo'
+import { getMongoDb, getNextId, formatTimestamp, logAdminAudit } from '@/lib/mongo'
 
 export async function POST(req) {
   const admin = await getAdminSession()
@@ -20,6 +20,11 @@ export async function POST(req) {
       body: text,
       created_at: formatTimestamp(),
     })
+    await logAdminAudit(db, {
+      adminUsername: admin.username,
+      action: 'NOTICE_CREATED',
+      target: `Notice #${id}: ${title}`,
+    })
     return NextResponse.json({ ok: true })
   } catch {
     return NextResponse.json({ error: 'Failed to create notice.' }, { status: 500 })
@@ -36,5 +41,10 @@ export async function DELETE(req) {
 
   const db = await getMongoDb()
   await db.collection('notices').deleteOne({ id })
+  await logAdminAudit(db, {
+    adminUsername: admin.username,
+    action: 'NOTICE_DELETED',
+    target: `Notice #${id}`,
+  })
   return NextResponse.json({ ok: true })
 }

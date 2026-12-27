@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getMongoDb, verifyPassword } from '@/lib/mongo'
+import { getMongoDb, verifyPassword, logAdminAudit } from '@/lib/mongo'
 import { createAdminSession, ADMIN_SESSION_COOKIE } from '@/lib/adminAuth'
 
 export async function POST(req) {
@@ -17,6 +17,13 @@ export async function POST(req) {
     if (!admin || !verifyPassword(password, admin.password_hash)) {
       return NextResponse.json({ error: 'Invalid admin credentials.' }, { status: 401 })
     }
+
+    await logAdminAudit(db, {
+      adminUsername: admin.username,
+      action: 'ADMIN_LOGIN',
+      target: 'Admin Panel',
+      details: `Signed in as ${admin.username}`,
+    })
 
     const token = createAdminSession(admin.id, admin.username)
     const res = NextResponse.json({ ok: true, admin: { id: admin.id, username: admin.username } })

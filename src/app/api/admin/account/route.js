@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getMongoDb, hashPassword, verifyPassword, formatTimestamp } from '@/lib/mongo'
+import { getMongoDb, hashPassword, verifyPassword, formatTimestamp, logAdminAudit } from '@/lib/mongo'
 
 export async function PATCH(req) {
   const admin = await getAdminSession()
@@ -31,6 +31,12 @@ export async function PATCH(req) {
     }
 
     await db.collection('admins').updateOne({ id: Number(admin.id) }, { $set: updates })
+    await logAdminAudit(db, {
+      adminUsername: newUsername,
+      action: 'ADMIN_SECURITY_UPDATED',
+      target: `Admin #${admin.id}`,
+      details: `Username: ${newUsername}${newPassword ? ' · PasswordChanged' : ''}`,
+    })
     return NextResponse.json({ ok: true, username: newUsername })
   } catch (err) {
     console.error('Admin account update error:', err)

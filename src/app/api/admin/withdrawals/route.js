@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getMongoDb, getSiteConfig, round2 } from '@/lib/mongo'
+import { getMongoDb, getSiteConfig, round2, logAdminAudit } from '@/lib/mongo'
 
 export async function PATCH(req) {
   const admin = await getAdminSession()
@@ -32,6 +32,13 @@ export async function PATCH(req) {
         )
       }
     }
+
+    await logAdminAudit(db, {
+      adminUsername: admin.username,
+      action: status === 'Completed' ? 'WITHDRAW_COMPLETED' : 'WITHDRAW_REJECTED',
+      target: `Withdraw #${id} (${withdrawal.display_amount} ${withdrawal.method})`,
+      details: `User ID: ${withdrawal.user_id} · To: ${withdrawal.target_address || 'N/A'}${status === 'Rejected' ? ' (Refunded)' : ''}`,
+    })
 
     return NextResponse.json({ ok: true })
   } catch (err) {

@@ -25,6 +25,7 @@ import {
   Menu,
   ChevronRight,
   Gift,
+  History,
 } from 'lucide-react'
 import Toast from './Toast'
 import { formatBDT } from '@/lib/i18n'
@@ -39,6 +40,7 @@ const TABS = [
   { id: 'images', label: 'Images', icon: ImageIcon },
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'content', label: 'Plans/FAQ', icon: Layers },
+  { id: 'audit', label: 'Audit Logs', icon: History },
   { id: 'security', label: 'Security', icon: Lock },
 ]
 
@@ -318,6 +320,7 @@ export default function AdminPanelClient({ initialAdmin }) {
                 showToast={showToast}
               />
             )}
+            {tab === 'audit' && <AuditLogsTab logs={data.auditLogs || []} />}
             {tab === 'security' && (
               <SecurityTab admin={data.admin} onRefresh={loadDashboard} showToast={showToast} />
             )}
@@ -1328,6 +1331,70 @@ function SettingsTab({ settings, onRefresh, showToast }) {
         {saving ? 'Saving...' : 'Save Settings'}
       </button>
     </form>
+  )
+}
+
+function AuditLogsTab({ logs = [] }) {
+  const [search, setSearch] = useState('')
+  const q = search.trim().toLowerCase()
+  const filtered = !q
+    ? logs
+    : logs.filter((l) =>
+        [l.admin_username, l.action, l.target, l.details, l.created_at].some((f) =>
+          String(f || '').toLowerCase().includes(q)
+        )
+      )
+
+  function badgeClass(action = '') {
+    const a = String(action).toUpperCase()
+    if (a.includes('APPROVED') || a.includes('COMPLETED')) {
+      return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+    }
+    if (a.includes('REJECTED') || a.includes('DELETED')) {
+      return 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+    }
+    if (a.includes('LOGIN') || a.includes('SECURITY')) {
+      return 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+    }
+    return 'bg-sky-500/20 text-sky-300 border-sky-500/30'
+  }
+
+  return (
+    <div className="space-y-3">
+      <SearchBar
+        value={search}
+        onChange={setSearch}
+        placeholder="Search admin, action, deposit, user, date..."
+        count={filtered.length}
+        total={logs.length}
+      />
+
+      {filtered.length === 0 ? (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400">
+          No audit logs found.
+        </div>
+      ) : (
+        filtered.map((log) => (
+          <div key={log.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${badgeClass(log.action)}`}>
+                {log.action}
+              </span>
+              <span className="text-[10.5px] text-slate-500">{log.created_at}</span>
+            </div>
+            <div className="text-xs font-bold text-white">
+              Admin: <span className="text-sky-300">{log.admin_username}</span>
+              {log.target ? <span className="text-slate-300 font-semibold"> · {log.target}</span> : null}
+            </div>
+            {log.details && (
+              <div className="text-[11px] text-slate-400 bg-slate-800/70 rounded-lg px-2.5 py-1.5 break-all">
+                {log.details}
+              </div>
+            )}
+          </div>
+        ))
+      )}
+    </div>
   )
 }
 

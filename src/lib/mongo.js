@@ -360,3 +360,19 @@ export async function getSiteConfig(db) {
 
   return { settings, paymentMethods, faqs }
 }
+
+export async function logAdminAudit(db, { adminUsername = 'admin', action, target = '', details = '' }) {
+  try {
+    const id = await getNextId(db, 'audit_logs')
+    await db.collection('audit_logs').insertOne({
+      id,
+      admin_username: String(adminUsername || 'admin'),
+      action: String(action || 'ACTION'),
+      target: String(target || ''),
+      details: String(details || ''),
+      created_at: formatTimestamp(),
+    })
+  } catch (err) {
+    console.error('Audit log error:', err)
+  }
+}

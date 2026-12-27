@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
-import { getMongoDb } from '@/lib/mongo'
+import { getMongoDb, logAdminAudit } from '@/lib/mongo'
 
 export async function PATCH(req) {
   const admin = await getAdminSession()
@@ -27,6 +27,13 @@ export async function PATCH(req) {
       updates.image = body.image.trim()
     }
     await db.collection('equipment_plans').updateOne({ id }, { $set: updates })
+
+    await logAdminAudit(db, {
+      adminUsername: admin.username,
+      action: 'PLAN_UPDATED',
+      target: `Plan #${id}`,
+      details: `Income: ৳${dailyIncome} · Pledge: ৳${cashPledge} · Bonus: ৳${upgradeBonus}`,
+    })
 
     return NextResponse.json({ ok: true })
   } catch (err) {
