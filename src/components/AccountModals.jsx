@@ -17,11 +17,11 @@ export default function AccountModals({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-5"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[430px] bg-white rounded-t-[26px] sm:rounded-[26px] p-5 max-h-[82dvh] overflow-y-auto shadow-2xl"
+        className="w-full max-w-[360px] bg-white rounded-[24px] p-5 max-h-[82dvh] overflow-y-auto shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4 pb-2.5 border-b border-slate-100">
@@ -381,8 +381,12 @@ function SupportContent({ user, settings = {}, showToast }) {
 
   return (
     <div className="space-y-3 text-center">
-      <div className="w-14 h-14 mx-auto rounded-full bg-[#e8f4ff] text-[#0b69ff] flex items-center justify-center">
-        <Headphones className="w-7 h-7" />
+      <div className="w-24 h-20 mx-auto overflow-hidden flex items-start justify-center">
+        <img
+          src="/images/support-avatar.png"
+          alt="24/7 Live Support"
+          className="w-full h-[112%] object-cover object-top select-none"
+        />
       </div>
       <div className="text-sm font-bold text-[#0e1c47]">
         {isEn ? '24/7 Live Customer Support' : '২৪/৭ লাইভ কাস্টমার সাপোর্ট'}
