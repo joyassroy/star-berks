@@ -56,7 +56,7 @@ export default function AccountModals({
           <LanguagePicker current={user?.language || 'বাংলা'} onRefresh={onRefresh} showToast={showToast} onClose={onClose} />
         )}
         {modal === 'notice' && <NoticeList notices={notices} />}
-        {modal === 'support' && <SupportContent settings={settings} showToast={showToast} />}
+        {modal === 'support' && <SupportContent user={user} settings={settings} showToast={showToast} />}
         {modal === 'about' && <AboutContent />}
         {modal === 'faq' && <FaqContent />}
         {modal === 'install' && <InstallAppContent />}
@@ -84,8 +84,8 @@ function modalTitle(m) {
 
 function InviteContent({ user, showToast }) {
   const [copied, setCopied] = useState(false)
-  const code = user?.refer_code || 'JEXO1043'
-  const link = typeof window !== 'undefined' ? `${window.location.origin}/?ref=${code}` : `https://jexo.app/?ref=${code}`
+  const code = user?.refer_code || 'EDP1043'
+  const link = typeof window !== 'undefined' ? `${window.location.origin}/?ref=${code}` : `https://edphydropower.com/?ref=${code}`
 
   function copy(text, label) {
     navigator.clipboard?.writeText(text).catch(() => {})
@@ -341,7 +341,8 @@ function NoticeList({ notices }) {
   )
 }
 
-function SupportContent({ settings = {}, showToast }) {
+function SupportContent({ user, settings = {}, showToast }) {
+  const isEn = user?.language === 'English'
   const tgAdmin = String(settings.telegram_support || '').trim()
   const tgGroup = String(settings.telegram_group || '').trim()
   const wa = String(settings.whatsapp_support || '').trim()
@@ -349,7 +350,12 @@ function SupportContent({ settings = {}, showToast }) {
 
   function openLink(val, type) {
     if (!val) {
-      showToast('অ্যাডমিন প্যানেল থেকে এখনো লিংক যুক্ত করা হয়নি।', 'error')
+      showToast(
+        isEn
+          ? 'Link has not been added from the admin panel yet.'
+          : 'অ্যাডমিন প্যানেল থেকে এখনো লিংক যুক্ত করা হয়নি।',
+        'error'
+      )
       return
     }
     const isUrl = /^https?:\/\//i.test(val)
@@ -370,7 +376,7 @@ function SupportContent({ settings = {}, showToast }) {
       }
     }
     navigator.clipboard?.writeText(val).catch(() => {})
-    showToast(`Copied: ${val}`, 'success')
+    showToast(`${isEn ? 'Copied' : 'কপি হয়েছে'}: ${val}`, 'success')
   }
 
   return (
@@ -378,56 +384,70 @@ function SupportContent({ settings = {}, showToast }) {
       <div className="w-14 h-14 mx-auto rounded-full bg-[#e8f4ff] text-[#0b69ff] flex items-center justify-center">
         <Headphones className="w-7 h-7" />
       </div>
-      <div className="text-sm font-bold text-[#0e1c47]">24/7 Live Customer Support</div>
+      <div className="text-sm font-bold text-[#0e1c47]">
+        {isEn ? '24/7 Live Customer Support' : '২৪/৭ লাইভ কাস্টমার সাপোর্ট'}
+      </div>
       {note && <p className="text-xs text-slate-600 leading-relaxed">{note}</p>}
 
       <div className="space-y-2.5 pt-2">
-        {/* 1. Telegram Admin */}
+        {/* 1. Telegram Customer Service */}
         <button
           type="button"
           onClick={() => openLink(tgAdmin, 'telegram')}
-          className={`w-full h-11 px-4 rounded-xl font-bold text-sm flex items-center justify-between cursor-pointer active:scale-[0.99] transition ${
+          className={`w-full h-11 px-4 rounded-xl font-bold text-[13.5px] flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition ${
             tgAdmin
               ? 'bg-[#0088cc] text-white shadow-sm'
               : 'bg-slate-100 text-slate-400 border border-slate-200'
           }`}
         >
-          <span>Telegram Admin</span>
-          <span className="text-[11.5px] font-semibold truncate max-w-[55%] opacity-90">
-            {tgAdmin || 'Not set'}
+          <span className="truncate">
+            {isEn ? 'Telegram Customer Service' : 'টেলিগ্রাম কাস্টমার সার্ভিস'}
           </span>
+          {tgAdmin && (
+            <span className="text-[11px] font-semibold truncate max-w-[40%] opacity-90">
+              {tgAdmin}
+            </span>
+          )}
         </button>
 
-        {/* 2. Telegram Group */}
+        {/* 2. Telegram Official Group */}
         <button
           type="button"
           onClick={() => openLink(tgGroup, 'telegram')}
-          className={`w-full h-11 px-4 rounded-xl font-bold text-sm flex items-center justify-between cursor-pointer active:scale-[0.99] transition ${
+          className={`w-full h-11 px-4 rounded-xl font-bold text-[13.5px] flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition ${
             tgGroup
               ? 'bg-gradient-to-r from-[#0088cc] to-[#00b4ff] text-white shadow-sm'
               : 'bg-slate-100 text-slate-400 border border-slate-200'
           }`}
         >
-          <span>Telegram Group</span>
-          <span className="text-[11.5px] font-semibold truncate max-w-[55%] opacity-90">
-            {tgGroup || 'Not set'}
+          <span className="truncate">
+            {isEn ? 'Telegram Official Group' : 'টেলিগ্রাম অফিসিয়াল গ্রুপ'}
           </span>
+          {tgGroup && (
+            <span className="text-[11px] font-semibold truncate max-w-[40%] opacity-90">
+              {tgGroup}
+            </span>
+          )}
         </button>
 
-        {/* 3. WhatsApp */}
+        {/* 3. WhatsApp Customer Service */}
         <button
           type="button"
           onClick={() => openLink(wa, 'whatsapp')}
-          className={`w-full h-11 px-4 rounded-xl font-bold text-sm flex items-center justify-between cursor-pointer active:scale-[0.99] transition ${
+          className={`w-full h-11 px-4 rounded-xl font-bold text-[13.5px] flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition ${
             wa
               ? 'bg-[#25D366] text-white shadow-sm'
               : 'bg-slate-100 text-slate-400 border border-slate-200'
           }`}
         >
-          <span>WhatsApp</span>
-          <span className="text-[11.5px] font-semibold truncate max-w-[55%] opacity-90">
-            {wa || 'Not set'}
+          <span className="truncate">
+            {isEn ? 'WhatsApp Customer Service' : 'Whatsapp কাস্টমার সার্ভিস'}
           </span>
+          {wa && (
+            <span className="text-[11px] font-semibold truncate max-w-[40%] opacity-90">
+              {wa}
+            </span>
+          )}
         </button>
       </div>
     </div>

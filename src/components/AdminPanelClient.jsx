@@ -24,6 +24,7 @@ import {
   Upload,
   Menu,
   ChevronRight,
+  Gift,
 } from 'lucide-react'
 import Toast from './Toast'
 import { formatBDT } from '@/lib/i18n'
@@ -34,9 +35,10 @@ const TABS = [
   { id: 'deposits', label: 'Deposits', icon: ArrowDownCircle },
   { id: 'withdrawals', label: 'Withdraws', icon: ArrowUpCircle },
   { id: 'payments', label: 'Payments', icon: Wallet },
+  { id: 'gifts', label: 'Gifts', icon: Gift },
   { id: 'images', label: 'Images', icon: ImageIcon },
   { id: 'settings', label: 'Settings', icon: Settings },
-  { id: 'content', label: 'Plans/Gifts', icon: Layers },
+  { id: 'content', label: 'Plans/FAQ', icon: Layers },
   { id: 'security', label: 'Security', icon: Lock },
 ]
 
@@ -289,6 +291,14 @@ export default function AdminPanelClient({ initialAdmin }) {
             {tab === 'deposits' && <DepositsTab deposits={data.deposits} onRefresh={loadDashboard} showToast={showToast} />}
             {tab === 'withdrawals' && <WithdrawalsTab withdrawals={data.withdrawals} onRefresh={loadDashboard} showToast={showToast} />}
             {tab === 'payments' && <PaymentsTab paymentMethods={data.paymentMethods} onRefresh={loadDashboard} showToast={showToast} />}
+            {tab === 'gifts' && (
+              <GiftsTab
+                giftCodes={data.giftCodes}
+                settings={data.settings || {}}
+                onRefresh={loadDashboard}
+                showToast={showToast}
+              />
+            )}
             {tab === 'images' && (
               <ImagesTab
                 settings={data.settings}
@@ -302,7 +312,6 @@ export default function AdminPanelClient({ initialAdmin }) {
               <ContentTab
                 plans={data.plans}
                 notices={data.notices}
-                giftCodes={data.giftCodes}
                 faqs={data.faqs || []}
                 settings={data.settings || {}}
                 onRefresh={loadDashboard}
@@ -1212,9 +1221,9 @@ function SettingsTab({ settings, onRefresh, showToast }) {
   return (
     <form onSubmit={save} className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-3">
       <div className="text-xs font-extrabold text-sky-400">Customer Service &amp; Global Settings</div>
-      <Field label="1. Telegram Admin (@username or URL)" value={form.telegram_support || ''} onChange={(v) => setForm({ ...form, telegram_support: v })} />
-      <Field label="2. Telegram Group Link (URL or @group)" value={form.telegram_group || ''} onChange={(v) => setForm({ ...form, telegram_group: v })} />
-      <Field label="3. WhatsApp Support (Number or URL)" value={form.whatsapp_support || ''} onChange={(v) => setForm({ ...form, whatsapp_support: v })} />
+      <Field label="1. টেলিগ্রাম কাস্টমার সার্ভিস (@username or URL)" value={form.telegram_support || ''} onChange={(v) => setForm({ ...form, telegram_support: v })} />
+      <Field label="2. টেলিগ্রাম অফিসিয়াল গ্রুপ (URL or @group)" value={form.telegram_group || ''} onChange={(v) => setForm({ ...form, telegram_group: v })} />
+      <Field label="3. Whatsapp কাস্টমার সার্ভিস (Number or URL)" value={form.whatsapp_support || ''} onChange={(v) => setForm({ ...form, whatsapp_support: v })} />
       <div>
         <label className="text-[11px] text-slate-400 block mb-1">Support Note</label>
         <textarea
@@ -1322,31 +1331,16 @@ function SettingsTab({ settings, onRefresh, showToast }) {
   )
 }
 
-function ContentTab({ plans, notices, giftCodes, faqs = [], settings = {}, onRefresh, showToast }) {
-  const [noticeForm, setNoticeForm] = useState({ title: '', body: '' })
-  const [giftForm, setGiftForm] = useState({ code: '', amount: '', description: '' })
-  const [faqForm, setFaqForm] = useState({ question: '', answer: '' })
-  const [popupEnabled, setPopupEnabled] = useState(String(settings.home_notice_enabled ?? '1') === '1')
-  const [popupTitle, setPopupTitle] = useState(settings.home_notice_title || 'Notice')
-  const [popupBody, setPopupBody] = useState(settings.home_notice_body || '')
-  const [savingPopup, setSavingPopup] = useState(false)
+function GiftsTab({ giftCodes = [], settings = {}, onRefresh, showToast }) {
+  const [giftForm, setGiftForm] = useState({ code: '', amount: '', max_claims: '10', description: '' })
   const [giftHintEnabled, setGiftHintEnabled] = useState(String(settings.gift_hint_enabled ?? '0') === '1')
   const [giftHintText, setGiftHintText] = useState(settings.gift_hint_text || '')
   const [savingGiftHint, setSavingGiftHint] = useState(false)
 
   useEffect(() => {
-    setPopupEnabled(String(settings.home_notice_enabled ?? '1') === '1')
-    setPopupTitle(settings.home_notice_title || 'Notice')
-    setPopupBody(settings.home_notice_body || '')
     setGiftHintEnabled(String(settings.gift_hint_enabled ?? '0') === '1')
     setGiftHintText(settings.gift_hint_text || '')
-  }, [
-    settings.home_notice_enabled,
-    settings.home_notice_title,
-    settings.home_notice_body,
-    settings.gift_hint_enabled,
-    settings.gift_hint_text,
-  ])
+  }, [settings.gift_hint_enabled, settings.gift_hint_text])
 
   async function saveGiftHint() {
     setSavingGiftHint(true)
@@ -1364,6 +1358,173 @@ function ContentTab({ plans, notices, giftCodes, faqs = [], settings = {}, onRef
       await onRefresh()
     } finally {
       setSavingGiftHint(false)
+    }
+  }
+
+  async function addGift(e) {
+    e.preventDefault()
+    const res = await fetch('/api/admin/gifts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(giftForm),
+    })
+    if (res.ok) {
+      showToast('Gift code saved!')
+      setGiftForm({ code: '', amount: '', max_claims: '10', description: '' })
+      await onRefresh()
+    } else {
+      const json = await res.json().catch(() => ({}))
+      showToast(json.error || 'Failed to save gift code.', 'error')
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      {/* Popup Hint Message Control */}
+      <div className="bg-slate-900 border border-pink-500/30 rounded-2xl p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-extrabold text-pink-300">Gift Popup Notice Text</div>
+            <div className="text-[10.5px] text-slate-400">OFF রাখলে কোনো ডেমো কোড বা মেসেজ দেখাবে না</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setGiftHintEnabled((v) => !v)}
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer shrink-0 ${
+              giftHintEnabled ? 'bg-emerald-600 text-white' : 'bg-rose-600/80 text-white'
+            }`}
+          >
+            {giftHintEnabled ? 'ON' : 'OFF'}
+          </button>
+        </div>
+        {giftHintEnabled && (
+          <Field
+            label="Message Text"
+            value={giftHintText}
+            onChange={setGiftHintText}
+            placeholder="e.g. Join our Telegram for today's gift code!"
+          />
+        )}
+        <button
+          type="button"
+          onClick={saveGiftHint}
+          disabled={savingGiftHint}
+          className="w-full h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+        >
+          {savingGiftHint ? 'Saving...' : 'Save Popup Message'}
+        </button>
+      </div>
+
+      {/* Create Dynamic Gift Code */}
+      <form onSubmit={addGift} className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+        <div className="text-xs font-extrabold text-pink-400">Create Dynamic Gift Code</div>
+        <div className="grid grid-cols-3 gap-2">
+          <Field label="Code" value={giftForm.code} onChange={(v) => setGiftForm({ ...giftForm, code: v })} placeholder="EDP100" required />
+          <Field label="Max ৳" type="number" value={giftForm.amount} onChange={(v) => setGiftForm({ ...giftForm, amount: v })} placeholder="100" required />
+          <Field label="কতজন পাবে" type="number" value={giftForm.max_claims} onChange={(v) => setGiftForm({ ...giftForm, max_claims: v })} placeholder="10" required />
+        </div>
+        <div className="text-[10.5px] text-slate-400">
+          প্রতিটি ইউজার <b className="text-amber-300">৳1</b> থেকে <b className="text-amber-300">Max ৳</b>-এর মধ্যে র‍্যান্ডম টাকা পাবে (কখনো Max এর বেশি পাবে না)।
+        </div>
+        <Field label="Description" value={giftForm.description} onChange={(v) => setGiftForm({ ...giftForm, description: v })} />
+        <button type="submit" className="w-full h-9 rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold cursor-pointer">
+          Save Gift Code
+        </button>
+      </form>
+
+      {/* Active Gift Codes List */}
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+        <div className="text-xs font-extrabold text-slate-200">Active Gift Codes ({giftCodes.length})</div>
+        {giftCodes.length === 0 ? (
+          <div className="text-center py-4 text-xs text-slate-500">No gift codes yet.</div>
+        ) : (
+          giftCodes.map((g) => {
+            const maxAmt = g.max_amount || g.amount
+            const maxUsers = Number(g.max_claims || 0)
+            const claimed = Number(g.claimed_count || 0)
+            const isDone = maxUsers > 0 && claimed >= maxUsers
+            return (
+              <div key={g.code} className="bg-slate-800 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
+                <div className="min-w-0">
+                  <div>
+                    <b className="text-pink-300">{g.code}</b> — Max <b>৳{maxAmt}</b>
+                    {isDone && (
+                      <span className="ml-1.5 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[9.5px] font-bold">
+                        শেষ
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[10.5px] text-slate-400 mt-0.5">
+                    Claimed: <b className="text-sky-300">{claimed}</b> / {maxUsers > 0 ? maxUsers : '∞'} জন
+                    {g.description ? ` · ${g.description}` : ''}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await fetch(`/api/admin/gifts?code=${g.code}`, { method: 'DELETE' })
+                    showToast('Gift code deleted.')
+                    await onRefresh()
+                  }}
+                  className="p-1.5 rounded-lg bg-rose-500/15 text-rose-400 cursor-pointer shrink-0"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )
+          })
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ContentTab({ plans, notices, faqs = [], settings = {}, onRefresh, showToast }) {
+  const [noticeForm, setNoticeForm] = useState({ title: '', body: '' })
+  const [faqForm, setFaqForm] = useState({ question: '', answer: '' })
+  const [popupEnabled, setPopupEnabled] = useState(String(settings.home_notice_enabled ?? '1') === '1')
+  const [popupTitle, setPopupTitle] = useState(settings.home_notice_title || 'Notice')
+  const [popupBody, setPopupBody] = useState(settings.home_notice_body || '')
+  const [savingPopup, setSavingPopup] = useState(false)
+  const [bannerEnabled, setBannerEnabled] = useState(String(settings.home_banner_enabled ?? '1') === '1')
+  const [bannerTitle, setBannerTitle] = useState(settings.home_banner_title || 'EdpHydropower')
+  const [bannerText, setBannerText] = useState(settings.home_banner_text || '')
+  const [savingBanner, setSavingBanner] = useState(false)
+
+  useEffect(() => {
+    setPopupEnabled(String(settings.home_notice_enabled ?? '1') === '1')
+    setPopupTitle(settings.home_notice_title || 'Notice')
+    setPopupBody(settings.home_notice_body || '')
+    setBannerEnabled(String(settings.home_banner_enabled ?? '1') === '1')
+    setBannerTitle(settings.home_banner_title || 'EdpHydropower')
+    setBannerText(settings.home_banner_text || '')
+  }, [
+    settings.home_notice_enabled,
+    settings.home_notice_title,
+    settings.home_notice_body,
+    settings.home_banner_enabled,
+    settings.home_banner_title,
+    settings.home_banner_text,
+  ])
+
+  async function saveHomeBanner(e) {
+    e.preventDefault()
+    setSavingBanner(true)
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          home_banner_enabled: bannerEnabled ? '1' : '0',
+          home_banner_title: bannerTitle.trim() || 'EdpHydropower',
+          home_banner_text: bannerText.trim(),
+        }),
+      })
+      if (!res.ok) return showToast('Failed to save home banner.', 'error')
+      showToast('Home scrolling banner saved!')
+      await onRefresh()
+    } finally {
+      setSavingBanner(false)
     }
   }
 
@@ -1428,20 +1589,6 @@ function ContentTab({ plans, notices, giftCodes, faqs = [], settings = {}, onRef
     }
   }
 
-  async function addGift(e) {
-    e.preventDefault()
-    const res = await fetch('/api/admin/gifts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(giftForm),
-    })
-    if (res.ok) {
-      showToast('Gift code saved!')
-      setGiftForm({ code: '', amount: '', description: '' })
-      await onRefresh()
-    }
-  }
-
   return (
     <div className="space-y-3">
       {/* Home Page Popup Notice (বাংলা) */}
@@ -1485,6 +1632,46 @@ function ContentTab({ plans, notices, giftCodes, faqs = [], settings = {}, onRef
           className="w-full h-9 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
         >
           {savingPopup ? 'Saving...' : 'Save Home Notice Popup'}
+        </button>
+      </form>
+
+      {/* Home Scrolling Announcement Banner */}
+      <form onSubmit={saveHomeBanner} className="bg-slate-900 border border-indigo-500/40 rounded-2xl p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-extrabold text-indigo-300">Home Scrolling Banner (মারকুই ব্যানার)</div>
+            <div className="text-[10.5px] text-slate-400 mt-0.5">
+              হোম পেইজের মেগাফোন ব্যানারের টাইটেল ও নিচের চলমান লেখা পরিবর্তন করুন
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setBannerEnabled((v) => !v)}
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer shrink-0 ${
+              bannerEnabled ? 'bg-emerald-600 text-white' : 'bg-rose-600/80 text-white'
+            }`}
+          >
+            {bannerEnabled ? 'ON' : 'OFF'}
+          </button>
+        </div>
+        <Field
+          label="Banner Title (Static)"
+          value={bannerTitle}
+          onChange={setBannerTitle}
+          placeholder="EdpHydropower"
+        />
+        <Field
+          label="Scrolling Text (বাংলা বা English)"
+          value={bannerText}
+          onChange={setBannerText}
+          placeholder="এখানে চলমান লেখা লিখুন..."
+        />
+        <button
+          type="submit"
+          disabled={savingBanner}
+          className="w-full h-9 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+        >
+          {savingBanner ? 'Saving...' : 'Save Scrolling Banner'}
         </button>
       </form>
 
@@ -1557,73 +1744,6 @@ function ContentTab({ plans, notices, giftCodes, faqs = [], settings = {}, onRef
                   await onRefresh()
                 }}
                 className="text-rose-400 cursor-pointer shrink-0 pt-0.5"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
-      </form>
-
-      {/* Gift Codes */}
-      <form onSubmit={addGift} className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
-        <div className="text-xs font-extrabold text-pink-400">Gift Codes</div>
-
-        {/* Popup Hint Message Control */}
-        <div className="bg-slate-800/70 border border-slate-700 rounded-xl p-2.5 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <div className="text-[11px] font-bold text-pink-300">Gift Popup Notice Text</div>
-              <div className="text-[10px] text-slate-400">OFF রাখলে কোনো ডেমো কোড বা মেসেজ দেখাবে না</div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setGiftHintEnabled((v) => !v)}
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer shrink-0 ${
-                giftHintEnabled ? 'bg-emerald-600 text-white' : 'bg-rose-600/80 text-white'
-              }`}
-            >
-              {giftHintEnabled ? 'ON' : 'OFF'}
-            </button>
-          </div>
-          {giftHintEnabled && (
-            <Field
-              label="Message Text"
-              value={giftHintText}
-              onChange={setGiftHintText}
-              placeholder="e.g. Join our Telegram for today's gift code!"
-            />
-          )}
-          <button
-            type="button"
-            onClick={saveGiftHint}
-            disabled={savingGiftHint}
-            className="w-full h-7 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
-          >
-            {savingGiftHint ? 'Saving...' : 'Save Popup Message'}
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <Field label="Code" value={giftForm.code} onChange={(v) => setGiftForm({ ...giftForm, code: v })} placeholder="VIP200" required />
-          <Field label="Amount (৳)" type="number" value={giftForm.amount} onChange={(v) => setGiftForm({ ...giftForm, amount: v })} required />
-        </div>
-        <Field label="Description" value={giftForm.description} onChange={(v) => setGiftForm({ ...giftForm, description: v })} />
-        <button type="submit" className="w-full h-8 rounded-lg bg-pink-600 text-white text-xs font-bold cursor-pointer">
-          Save Gift Code
-        </button>
-        <div className="space-y-1.5 pt-2">
-          {giftCodes.map((g) => (
-            <div key={g.code} className="bg-slate-800 rounded-lg p-2 flex items-center justify-between text-xs">
-              <span><b className="text-pink-300">{g.code}</b> — ৳{g.amount}</span>
-              <button
-                type="button"
-                onClick={async () => {
-                  await fetch(`/api/admin/gifts?code=${g.code}`, { method: 'DELETE' })
-                  showToast('Gift code deleted.')
-                  await onRefresh()
-                }}
-                className="text-rose-400 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

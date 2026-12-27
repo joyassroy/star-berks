@@ -91,59 +91,19 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
         </div>
       </div>
 
-      {/* Main animated hydroelectric image card */}
+      {/* Main video card */}
       <div className="px-3 mt-4 animate-power-fade-up">
-        <div className="relative rounded-[22px] overflow-hidden shadow-[0_12px_28px_rgba(3,40,120,0.18)] border-2 border-white">
-          <img
-            src={settings.img_start_power || '/images/start-power.jpg'}
-            alt="Hydroelectric power station"
-            className="w-full h-[220px] object-cover animate-power-slow-zoom"
+        <div className="relative rounded-[22px] overflow-hidden shadow-[0_12px_28px_rgba(3,40,120,0.18)] border-2 border-white bg-[#021338]">
+          <video
+            src="/videos/start-power.mp4"
+            poster={settings.img_start_power || '/images/start-power.jpg'}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            className="w-full h-[220px] object-cover block"
           />
-
-          {/* Animated Falling Waterfall Overlay over the 3 dam spillways */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            {/* Stream 1 (left spillway) */}
-            <div className="absolute left-[18%] top-[24%] w-[16%] h-[58%] rounded-b-full overflow-hidden opacity-75 mix-blend-screen">
-              <div className="w-full h-full waterfall-stream waterfall-stream-fast" />
-            </div>
-            {/* Stream 2 (center spillway) */}
-            <div className="absolute left-[36%] top-[24%] w-[16%] h-[58%] rounded-b-full overflow-hidden opacity-85 mix-blend-screen">
-              <div className="w-full h-full waterfall-stream" />
-            </div>
-            {/* Stream 3 (right spillway) */}
-            <div className="absolute left-[54%] top-[24%] w-[16%] h-[58%] rounded-b-full overflow-hidden opacity-75 mix-blend-screen">
-              <div className="w-full h-full waterfall-stream waterfall-stream-slow" />
-            </div>
-
-            {/* Falling sparkling droplets */}
-            {[
-              { left: '22%', delay: '0s', dur: '0.85s' },
-              { left: '29%', delay: '0.3s', dur: '1.05s' },
-              { left: '40%', delay: '0.15s', dur: '0.78s' },
-              { left: '47%', delay: '0.5s', dur: '0.95s' },
-              { left: '59%', delay: '0.25s', dur: '0.9s' },
-              { left: '64%', delay: '0.6s', dur: '1.1s' },
-            ].map((d, i) => (
-              <span
-                key={i}
-                className="waterfall-drop absolute top-[26%] w-[2px] h-5 rounded-full bg-white/85"
-                style={{
-                  left: d.left,
-                  animationDelay: d.delay,
-                  animationDuration: d.dur,
-                }}
-              />
-            ))}
-
-            {/* Billowing mist & splash spray clouds at base */}
-            <div className="animate-waterfall-mist absolute left-[12%] bottom-[16%] w-[38%] h-12 rounded-full bg-gradient-to-t from-white/75 via-sky-100/45 to-transparent blur-md" />
-            <div className="animate-waterfall-mist-delay absolute left-[34%] bottom-[15%] w-[44%] h-14 rounded-full bg-gradient-to-t from-white/80 via-cyan-100/40 to-transparent blur-md" />
-          </div>
-
-          {/* Soft light sweep */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-power-shimmer" />
-          </div>
 
           {/* Live status pill */}
           <div className="absolute top-3 left-3 bg-[#021c52]/75 backdrop-blur-md border border-white/25 rounded-full px-3 py-1 flex items-center gap-1.5 text-white text-[11px] font-bold shadow">
@@ -160,25 +120,6 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
               />
             </span>
             <span>{completedToday ? 'ACTIVE' : 'READY'}</span>
-          </div>
-
-          {/* Bottom glowing energy strip with equalizer bars */}
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#021338]/90 via-[#021338]/45 to-transparent px-3.5 pt-8 pb-2.5 flex items-end justify-between text-white">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-[#00a2ff]/90 flex items-center justify-center shadow-[0_0_12px_rgba(0,195,255,0.75)]">
-                <Zap className="w-3.5 h-3.5 fill-white text-white" />
-              </div>
-              <div className="text-[11.5px] font-bold tracking-wide text-sky-100">
-                EDP Hydro Turbine
-              </div>
-            </div>
-
-            <div className="flex items-end gap-1 h-5" aria-hidden="true">
-              <span className="w-1 h-full rounded-full bg-cyan-300 origin-bottom animate-power-bar-1" />
-              <span className="w-1 h-full rounded-full bg-emerald-300 origin-bottom animate-power-bar-2" />
-              <span className="w-1 h-full rounded-full bg-sky-300 origin-bottom animate-power-bar-3" />
-              <span className="w-1 h-full rounded-full bg-cyan-200 origin-bottom animate-power-bar-4" />
-            </div>
           </div>
         </div>
       </div>

@@ -300,30 +300,32 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
         </div>
       </div>
 
-      {/* Announcement Banner (demo megaphone icon, static title + right-to-left scrolling subtitle) */}
-      <div className="px-3 mt-3">
-        <div
-          className="w-full bg-[#eaf2ff] border border-[#d6e6ff] rounded-2xl px-3 py-2.5 shadow-sm flex items-center gap-3 overflow-hidden select-none"
-          aria-live="off"
-        >
+      {/* Announcement Banner (demo megaphone icon, static title + right-to-left scrolling subtitle, controlled from Admin Panel) */}
+      {String(settings.home_banner_enabled ?? '1') === '1' && (
+        <div className="px-3 mt-3">
           <div
-            className="w-11 h-11 rounded-xl bg-[#dcebff] flex items-center justify-center shrink-0 pointer-events-none"
-            aria-hidden="true"
+            className="w-full bg-[#eaf2ff] border border-[#d6e6ff] rounded-2xl px-3 py-2.5 shadow-sm flex items-center gap-3 overflow-hidden select-none"
+            aria-live="off"
           >
-            <Megaphone className="w-6 h-6 text-[#0055ff] -rotate-12" fill="#0066ff" strokeWidth={1.8} />
-          </div>
-          <div className="flex-1 min-w-0 overflow-hidden">
-            <div className="text-[15px] font-extrabold text-[#0055dd] leading-tight truncate">
-              EdpHydropower
+            <div
+              className="w-11 h-11 rounded-xl bg-[#dcebff] flex items-center justify-center shrink-0 pointer-events-none"
+              aria-hidden="true"
+            >
+              <Megaphone className="w-6 h-6 text-[#0055ff] -rotate-12" fill="#0066ff" strokeWidth={1.8} />
             </div>
-            <div className="overflow-hidden w-full mt-0.5">
-              <div className="text-[12px] font-semibold text-[#0f172a] leading-tight animate-edp-marquee">
-                {t(lang, 'welcomeMarquee')}
+            <div className="flex-1 min-w-0 overflow-hidden">
+              <div className="text-[15px] font-extrabold text-[#0055dd] leading-tight truncate">
+                {String(settings.home_banner_title || '').trim() || 'EdpHydropower'}
+              </div>
+              <div className="overflow-hidden w-full mt-0.5">
+                <div className="text-[12px] font-semibold text-[#0f172a] leading-tight animate-edp-marquee">
+                  {String(settings.home_banner_text || '').trim() || t(lang, 'welcomeMarquee')}
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Dark Tech Join Us Banner Card */}
       <div className="px-3 mt-3">
@@ -367,17 +369,15 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
           {CATEGORIES.map((cat) => {
             const Icon = cat.icon
             return (
-              <button
+              <div
                 key={cat.id}
-                type="button"
-                onClick={() => onNavigate(cat.target)}
-                className="bg-white rounded-2xl overflow-hidden shadow-card border border-blue-50 text-left active:scale-[0.98] transition-transform cursor-pointer group"
+                className="bg-white rounded-2xl overflow-hidden shadow-card border border-blue-50 text-left select-none"
               >
                 <div className="h-[88px] w-full overflow-hidden">
                   <img
                     src={catImages[cat.id] || cat.image}
                     alt={cat.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-cover"
                   />
                 </div>
                 <div className="px-2 py-2.5 flex items-center gap-1.5 bg-white">
@@ -409,7 +409,7 @@ export default function HomeScreen({ user, settings = {}, onNavigate, onOpenModa
                     <ChevronRight className="w-3 h-3" strokeWidth={3} />
                   </div>
                 </div>
-              </button>
+              </div>
             )
           })}
         </div>

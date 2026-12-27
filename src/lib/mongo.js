@@ -18,6 +18,10 @@ const DEFAULT_SETTINGS = [
   { key: 'withdraw_start_hour', value: '10' },
   { key: 'withdraw_end_hour', value: '17' },
   { key: 'show_home_categories', value: '1' },
+  // Home page announcement marquee banner (editable from Admin Panel)
+  { key: 'home_banner_enabled', value: '1' },
+  { key: 'home_banner_title', value: 'EdpHydropower' },
+  { key: 'home_banner_text', value: '' },
   // Gift code modal hint text (editable from Admin Panel)
   { key: 'gift_hint_enabled', value: '0' },
   { key: 'gift_hint_text', value: '' },
@@ -211,7 +215,7 @@ async function seedMongo(db) {
   if (giftCount === 0) {
     await db.collection('gift_codes').insertMany([
       { code: 'WELCOME50', amount: 50, description: 'New member welcome bonus' },
-      { code: 'JEXO100', amount: 100, description: 'JEXO green energy reward' },
+      { code: 'EDP100', amount: 100, description: 'EDP Hydropower reward' },
       { code: 'GREEN25', amount: 25, description: 'Daily eco bonus' },
     ])
   }
@@ -231,7 +235,7 @@ async function seedMongo(db) {
         recharge_total: 1200.0,
         total_income: 50.0,
         today_income: 0.67,
-        refer_code: 'JEXO1043',
+        refer_code: 'EDP1043',
         referred_by: null,
         language: 'বাংলা',
         avatar: '/images/avatar.jpg',
@@ -250,8 +254,8 @@ async function seedMongo(db) {
         recharge_total: 950.0,
         total_income: 150.0,
         today_income: 50.0,
-        refer_code: 'JEXO1044',
-        referred_by: 'JEXO1043',
+        refer_code: 'EDP1044',
+        referred_by: 'EDP1043',
         language: 'বাংলা',
         avatar: '/images/avatar.jpg',
         last_power_at: null,
@@ -269,8 +273,8 @@ async function seedMongo(db) {
         recharge_total: 3500.0,
         total_income: 600.0,
         today_income: 200.0,
-        refer_code: 'JEXO1045',
-        referred_by: 'JEXO1043',
+        refer_code: 'EDP1045',
+        referred_by: 'EDP1043',
         language: 'বাংলা',
         avatar: '/images/avatar.jpg',
         last_power_at: null,

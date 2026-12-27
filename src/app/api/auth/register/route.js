@@ -36,7 +36,7 @@ export async function POST(req) {
     const userId = await getNextId(db, 'users')
     const randSuffix = Math.floor(1000000 + Math.random() * 8999999)
     const uid = `1 ${randSuffix}`
-    const ownReferCode = `JEXO${crypto.randomInt(1000, 9999)}${String(randSuffix).slice(-2)}`
+    const ownReferCode = `EDP${crypto.randomInt(1000, 9999)}${String(randSuffix).slice(-2)}`
     const now = formatTimestamp()
 
     const { settings } = await getSiteConfig(db)

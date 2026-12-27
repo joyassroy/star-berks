@@ -15,10 +15,29 @@ export async function PATCH(req) {
     const user = await db.collection('users').findOne({ id: userId })
     if (!user) return NextResponse.json({ error: 'User not found.' }, { status: 404 })
 
+    const nextVipLevel = body.vip_level !== undefined ? Number(body.vip_level) : Number(user.vip_level || 0)
+    const existingOwned = Array.isArray(user.owned_vips)
+      ? user.owned_vips.map(Number).filter((n) => n > 0)
+      : Number(user.vip_level || 0) > 0
+      ? [Number(user.vip_level)]
+      : []
+
+    let nextOwned = existingOwned
+    if (Array.isArray(body.owned_vips)) {
+      nextOwned = [...new Set(body.owned_vips.map(Number).filter((n) => n > 0))].sort((a, b) => a - b)
+    } else if (body.vip_level !== undefined) {
+      if (nextVipLevel <= 0) {
+        nextOwned = []
+      } else {
+        nextOwned = [...new Set([...existingOwned, nextVipLevel])].sort((a, b) => a - b)
+      }
+    }
+
     const updates = {
       name: body.name !== undefined ? String(body.name).trim() : user.name,
       phone: body.phone !== undefined ? String(body.phone).trim() : user.phone,
-      vip_level: body.vip_level !== undefined ? Number(body.vip_level) : user.vip_level,
+      vip_level: nextVipLevel,
+      owned_vips: nextOwned,
       balance: body.balance !== undefined ? round2(body.balance) : user.balance,
       recharge_total: body.recharge_total !== undefined ? round2(body.recharge_total) : user.recharge_total,
       total_income: body.total_income !== undefined ? round2(body.total_income) : user.total_income,
