@@ -1,5 +1,6 @@
 import './globals.css'
 import PwaRegistrar from '@/components/PwaRegistrar'
+import AnalyticsTracker from '@/components/AnalyticsTracker'
 
 const SITE_URL = 'https://edphydropower.com'
 
@@ -130,6 +131,7 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <PwaRegistrar />
+        <AnalyticsTracker />
         <div className="mobile-shell">{children}</div>
       </body>
     </html>

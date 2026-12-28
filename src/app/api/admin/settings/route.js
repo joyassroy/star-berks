@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/adminAuth'
+import { getSuperAdminSession } from '@/lib/superAdminAuth'
 import { getMongoDb, logAdminAudit } from '@/lib/mongo'
 
 const ALLOWED_KEYS = [
@@ -49,7 +50,7 @@ const ALLOWED_KEYS = [
 ]
 
 export async function PATCH(req) {
-  const admin = await getAdminSession()
+  const admin = (await getSuperAdminSession()) || (await getAdminSession())
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   try {

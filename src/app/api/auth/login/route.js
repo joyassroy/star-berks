@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
-import { getMongoDb, verifyPassword } from '@/lib/mongo'
+import { getMongoDb, verifyPassword, logLoginEvent } from '@/lib/mongo'
 import { createSession, SESSION_COOKIE } from '@/lib/auth'
 import { normalizePhone } from '@/lib/i18n'
+import { getRequestInfo } from '@/lib/requestInfo'
 
 export async function POST(req) {
   try {
@@ -20,13 +21,27 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Invalid phone number or password.' }, { status: 401 })
     }
 
+    const { ip, device } = getRequestInfo(req)
     // Always load the website in Bengali (বাংলা) on login; users can still switch in Language settings
-    if (user.language !== 'বাংলা') {
-      await db.collection('users').updateOne(
-        { id: Number(user.id) },
-        { $set: { language: 'বাংলা' } }
-      )
-    }
+    await db.collection('users').updateOne(
+      { id: Number(user.id) },
+      {
+        $set: {
+          language: 'বাংলা',
+          last_ip: ip,
+          last_device: device,
+        },
+      }
+    )
+
+    await logLoginEvent(db, {
+      role: 'user',
+      userId: user.id,
+      name: user.name,
+      identifier: user.phone,
+      ip,
+      device,
+    })
 
     const token = createSession(user.id, Number(user.token_version || 0))
     const res = NextResponse.json({ ok: true })

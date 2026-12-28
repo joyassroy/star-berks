@@ -376,3 +376,21 @@ export async function logAdminAudit(db, { adminUsername = 'admin', action, targe
     console.error('Audit log error:', err)
   }
 }
+
+export async function logLoginEvent(db, { role = 'user', userId = null, name = '', identifier = '', ip = 'unknown', device = 'Unknown' }) {
+  try {
+    const id = await getNextId(db, 'login_logs')
+    await db.collection('login_logs').insertOne({
+      id,
+      role: String(role || 'user'),
+      user_id: userId !== null ? Number(userId) : null,
+      name: String(name || ''),
+      identifier: String(identifier || ''),
+      ip: String(ip || 'unknown'),
+      device: String(device || 'Unknown'),
+      created_at: formatTimestamp(),
+    })
+  } catch (err) {
+    console.error('Login log error:', err)
+  }
+}

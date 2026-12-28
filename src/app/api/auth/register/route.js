@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
 import crypto from 'node:crypto'
-import { getMongoDb, getNextId, getSiteConfig, hashPassword, formatTimestamp, round2 } from '@/lib/mongo'
+import { getMongoDb, getNextId, getSiteConfig, hashPassword, formatTimestamp, round2, logLoginEvent } from '@/lib/mongo'
 import { createSession, SESSION_COOKIE } from '@/lib/auth'
 import { normalizePhone } from '@/lib/i18n'
+import { getRequestInfo } from '@/lib/requestInfo'
 
 export async function POST(req) {
   try {
@@ -44,6 +45,7 @@ export async function POST(req) {
     const rawBonus = Number(settings.reg_bonus_amount ?? 0)
     const regBonus = bonusEnabled && Number.isFinite(rawBonus) && rawBonus > 0 ? round2(rawBonus) : 0
 
+    const { ip, device } = getRequestInfo(req)
     await db.collection('users').insertOne({
       id: userId,
       uid,
@@ -61,7 +63,20 @@ export async function POST(req) {
       language: 'বাংলা',
       avatar: '/images/avatar.jpg',
       last_power_at: null,
+      signup_ip: ip,
+      last_ip: ip,
+      last_device: device,
+      token_version: 0,
       created_at: now,
+    })
+
+    await logLoginEvent(db, {
+      role: 'register',
+      userId,
+      name,
+      identifier: phone,
+      ip,
+      device,
     })
 
     if (regBonus > 0) {
