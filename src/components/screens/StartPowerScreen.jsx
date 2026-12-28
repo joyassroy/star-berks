@@ -22,6 +22,7 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
   const isEn = lang === 'English'
   const [loading, setLoading] = useState(false)
   const [videoOpen, setVideoOpen] = useState(false)
+  const [videoReady, setVideoReady] = useState(false)
   const [countdown, setCountdown] = useState(10)
   const [muted, setMuted] = useState(false)
   const [rewardPopup, setRewardPopup] = useState(null)
@@ -94,6 +95,7 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
   async function handleStartPower() {
     if (loading || completedToday || videoOpen) return
     setLoading(true)
+    setVideoReady(false)
     setCountdown(10)
     setMuted(false)
     setVideoOpen(true)
@@ -126,6 +128,7 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
         videoRef.current.pause()
       }
       setVideoOpen(false)
+      setVideoReady(false)
 
       const result = apiResultRef.current || (await apiPromise)
       setLoading(false)
@@ -145,6 +148,18 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
 
   return (
     <div className="flex-1 flex flex-col bg-gradient-to-b from-[#eaf3ff] via-[#f3f8ff] to-[#eef5ff] pb-28">
+      {/* Preload video in background when Work screen opens to eliminate black flash */}
+      {!completedToday && (
+        <video
+          src="/videos/start-power.mp4"
+          preload="auto"
+          muted
+          playsInline
+          className="hidden"
+          aria-hidden="true"
+        />
+      )}
+
       {/* Blue gradient rounded header */}
       <div className="px-2 pt-2 animate-power-fade-up">
         <div className="gradient-blue-bar rounded-full h-[50px] px-4 flex items-center justify-between text-white shadow-[0_6px_18px_rgba(11,105,255,0.28)] relative overflow-hidden">
@@ -270,7 +285,15 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
       {videoOpen && (
         <div className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
           <div className="w-full max-w-[360px] rounded-[24px] overflow-hidden bg-gradient-to-b from-[#04245e] to-[#021235] border-[1.5px] border-[#00b4ff]/80 shadow-[0_0_32px_rgba(0,145,255,0.45)] text-white">
-            <div className="relative">
+            <div className="relative bg-[#021338]">
+              {/* Poster image stays visible until video actually starts playing (prevents black screen flash) */}
+              <img
+                src={settings.img_start_power || '/images/start-power.jpg'}
+                alt="Hydroelectric power station"
+                className={`absolute inset-0 w-full h-[225px] object-cover transition-opacity duration-200 pointer-events-none ${
+                  videoReady ? 'opacity-0' : 'opacity-100'
+                }`}
+              />
               <video
                 ref={videoRef}
                 src="/videos/start-power.mp4"
@@ -278,7 +301,9 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
                 playsInline
                 loop
                 preload="auto"
-                className="w-full h-[225px] object-cover block bg-[#021338]"
+                onPlaying={() => setVideoReady(true)}
+                onLoadedData={() => setVideoReady(true)}
+                className="w-full h-[225px] object-cover block"
               />
               {/* Countdown badge */}
               <div className="absolute top-3 left-3 bg-[#021c52]/80 backdrop-blur-md border border-white/25 rounded-full px-3 py-1 text-[11.5px] font-extrabold text-cyan-200 flex items-center gap-1.5">
