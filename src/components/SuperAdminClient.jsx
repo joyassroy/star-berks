@@ -458,37 +458,8 @@ function UsersIpSection({ users = [] }) {
           .some((f) => String(f || '').toLowerCase().includes(q))
       )
 
-  const totalFilteredBDT = filtered.reduce((sum, item) => sum + Number(item.bdt_value || 0), 0)
-  const totalAllBDT = items.reduce((sum, item) => sum + Number(item.bdt_value || 0), 0)
-
   return (
     <div className="space-y-2.5">
-      {/* Total Money Summary Card */}
-      <div
-        className={`rounded-2xl p-4 border flex items-center justify-between gap-2 ${
-          type === 'deposit'
-            ? 'bg-emerald-950/50 border-emerald-500/35 text-emerald-100'
-            : 'bg-rose-950/50 border-rose-500/35 text-rose-100'
-        }`}
-      >
-        <div>
-          <div className="text-[11px] font-semibold opacity-80">
-            {type === 'deposit' ? 'Total Accepted Deposits' : 'Total Confirmed Withdraws'}
-          </div>
-          <div
-            className={`text-[22px] font-extrabold leading-tight mt-0.5 ${
-              type === 'deposit' ? 'text-emerald-300' : 'text-rose-300'
-            }`}
-          >
-            ৳{formatBDT(q ? totalFilteredBDT : totalAllBDT)}
-          </div>
-        </div>
-        <div className="text-right">
-          <div className="text-[10.5px] opacity-75">Total Count</div>
-          <div className="text-[18px] font-extrabold">{q ? `${filtered.length}/${items.length}` : items.length}</div>
-        </div>
-      </div>
-
       <SearchBox
         value={search}
         onChange={setSearch}
@@ -529,37 +500,8 @@ function LoginLogsSection({ logs = [] }) {
           .some((f) => String(f || '').toLowerCase().includes(q))
       )
 
-  const totalFilteredBDT = filtered.reduce((sum, item) => sum + Number(item.bdt_value || 0), 0)
-  const totalAllBDT = items.reduce((sum, item) => sum + Number(item.bdt_value || 0), 0)
-
   return (
     <div className="space-y-2.5">
-      {/* Total Money Summary Card */}
-      <div
-        className={`rounded-2xl p-4 border flex items-center justify-between gap-2 ${
-          type === 'deposit'
-            ? 'bg-emerald-950/50 border-emerald-500/35 text-emerald-100'
-            : 'bg-rose-950/50 border-rose-500/35 text-rose-100'
-        }`}
-      >
-        <div>
-          <div className="text-[11px] font-semibold opacity-80">
-            {type === 'deposit' ? 'Total Accepted Deposits' : 'Total Confirmed Withdraws'}
-          </div>
-          <div
-            className={`text-[22px] font-extrabold leading-tight mt-0.5 ${
-              type === 'deposit' ? 'text-emerald-300' : 'text-rose-300'
-            }`}
-          >
-            ৳{formatBDT(q ? totalFilteredBDT : totalAllBDT)}
-          </div>
-        </div>
-        <div className="text-right">
-          <div className="text-[10.5px] opacity-75">Total Count</div>
-          <div className="text-[18px] font-extrabold">{q ? `${filtered.length}/${items.length}` : items.length}</div>
-        </div>
-      </div>
-
       <SearchBox
         value={search}
         onChange={setSearch}
@@ -670,37 +612,8 @@ function AuditSection({ logs = [] }) {
           .some((f) => String(f || '').toLowerCase().includes(q))
       )
 
-  const totalFilteredBDT = filtered.reduce((sum, item) => sum + Number(item.bdt_value || 0), 0)
-  const totalAllBDT = items.reduce((sum, item) => sum + Number(item.bdt_value || 0), 0)
-
   return (
     <div className="space-y-2.5">
-      {/* Total Money Summary Card */}
-      <div
-        className={`rounded-2xl p-4 border flex items-center justify-between gap-2 ${
-          type === 'deposit'
-            ? 'bg-emerald-950/50 border-emerald-500/35 text-emerald-100'
-            : 'bg-rose-950/50 border-rose-500/35 text-rose-100'
-        }`}
-      >
-        <div>
-          <div className="text-[11px] font-semibold opacity-80">
-            {type === 'deposit' ? 'Total Accepted Deposits' : 'Total Confirmed Withdraws'}
-          </div>
-          <div
-            className={`text-[22px] font-extrabold leading-tight mt-0.5 ${
-              type === 'deposit' ? 'text-emerald-300' : 'text-rose-300'
-            }`}
-          >
-            ৳{formatBDT(q ? totalFilteredBDT : totalAllBDT)}
-          </div>
-        </div>
-        <div className="text-right">
-          <div className="text-[10.5px] opacity-75">Total Count</div>
-          <div className="text-[18px] font-extrabold">{q ? `${filtered.length}/${items.length}` : items.length}</div>
-        </div>
-      </div>
-
       <SearchBox
         value={search}
         onChange={setSearch}
