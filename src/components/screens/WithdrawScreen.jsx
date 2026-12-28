@@ -5,7 +5,8 @@ import { ChevronLeft, RefreshCw, Wallet, Lock, Eye, EyeOff, CheckCircle2 } from 
 import { NagadIcon, BkashIcon, UsdtIcon } from '@/components/BrandAssets'
 import { formatBDT } from '@/lib/i18n'
 
-const PRESETS = [200, 500, 2000, 5000, 10000, 15000, 20000, 25000]
+const PRESETS_BDT = [200, 500, 2000, 5000, 10000, 15000, 20000, 25000]
+const PRESETS_USDT = [10, 20, 50, 100, 150, 200, 300, 500]
 
 function formatHour12(h) {
   const hour = ((Number(h) % 24) + 24) % 24
@@ -50,6 +51,7 @@ export default function WithdrawScreen({
 
   const minBdt = settings.withdraw_min_bdt || '200'
   const minUsdt = settings.withdraw_min_usdt || '10'
+  const usdtRate = Number(settings.usdt_rate || 127)
   const feePct = Number(settings.withdraw_fee_percent || 15)
   const timeLimitEnabled = String(settings.withdraw_time_enabled ?? '1') === '1'
   const startHour = Number(settings.withdraw_start_hour ?? 10)
@@ -60,6 +62,11 @@ export default function WithdrawScreen({
   const numAmount = Number(amount || 0)
   const feeValue = numAmount > 0 ? Number((numAmount * (feePct / 100)).toFixed(2)) : 0
   const receiveValue = numAmount > 0 ? Number((numAmount - feeValue).toFixed(2)) : 0
+  const wallet = user?.boundWallet
+  const isUsdt = String(wallet?.walletType || '').toLowerCase().includes('usdt')
+  const presets = isUsdt ? PRESETS_USDT : PRESETS_BDT
+  const convertedBdt = isUsdt && numAmount > 0 ? Number((numAmount * usdtRate).toFixed(2)) : 0
+  const receiveBdt = isUsdt && receiveValue > 0 ? Number((receiveValue * usdtRate).toFixed(2)) : 0
 
   const hasVip = Number(user?.vip_level || 0) >= 1
   const curMins = timeLimitEnabled ? getDhakaMinutesClient() : null
@@ -70,8 +77,6 @@ export default function WithdrawScreen({
     (startHour * 60 < endHour * 60
       ? curMins >= startHour * 60 && curMins < endHour * 60
       : curMins >= startHour * 60 || curMins < endHour * 60)
-
-  const wallet = user?.boundWallet
 
   async function handleWithdraw(e) {
     e.preventDefault()
@@ -212,17 +217,30 @@ export default function WithdrawScreen({
 
         {/* Withdrawal Amount card */}
         <div className="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-3.5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-[14.5px] font-bold text-[#0e1c47]">
               {isEn ? 'Withdrawal Amount' : 'উত্তোলনের পরিমাণ'}
             </span>
             <span className="text-[12px] font-semibold text-slate-500">
-              {isEn ? `Limits: ৳${minBdt} - ৳25,000` : `সীমা: ৳${minBdt} - ৳25,000`}
+              {isUsdt
+                ? isEn
+                  ? `Limits: $${minUsdt} - $500`
+                  : `সীমা: $${minUsdt} - $500`
+                : isEn
+                ? `Limits: ৳${minBdt} - ৳25,000`
+                : `সীমা: ৳${minBdt} - ৳25,000`}
             </span>
           </div>
 
+          {isUsdt && (
+            <div className="flex items-center justify-between bg-[#ecfdf5] border border-[#bbf7d0] rounded-xl px-3 py-2 text-[12px] font-bold text-[#047857]">
+              <span>{isEn ? 'Exchange Rate' : 'বিনিময় হার'}</span>
+              <span>1 USDT = ৳{usdtRate}</span>
+            </div>
+          )}
+
           <div className="grid grid-cols-4 gap-2">
-            {PRESETS.map((val) => {
+            {presets.map((val) => {
               const active = Number(amount) === val
               return (
                 <button
@@ -231,29 +249,59 @@ export default function WithdrawScreen({
                   onClick={() => setAmount(String(val))}
                   className={`h-[38px] rounded-xl text-[13px] font-bold border transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#fff1f2] border-[#ef1427] text-[#ef1427]'
+                      ? isUsdt
+                        ? 'bg-[#ecfdf5] border-[#059669] text-[#059669]'
+                        : 'bg-[#fff1f2] border-[#ef1427] text-[#ef1427]'
+                      : isUsdt
+                      ? 'bg-white border-slate-200 text-[#059669]'
                       : 'bg-white border-slate-200 text-[#ef1427]'
                   }`}
                 >
-                  ৳{val.toLocaleString()}
+                  {isUsdt ? `$${val}` : `৳${val.toLocaleString()}`}
                 </button>
               )
             })}
           </div>
 
           <div>
-            <label className="text-[13px] font-bold text-[#0e1c47] block mb-1.5">Enter Amount</label>
+            <label className="text-[13px] font-bold text-[#0e1c47] block mb-1.5">
+              {isUsdt
+                ? isEn
+                  ? 'Enter Amount (USDT $)'
+                  : 'ডলারের পরিমাণ লিখুন (USDT $)'
+                : isEn
+                ? 'Enter Amount'
+                : 'টাকার পরিমাণ লিখুন'}
+            </label>
             <div className="flex items-center gap-2.5 h-[46px] px-3.5 rounded-xl border border-slate-200 bg-white">
-              <span className="text-[19px] font-bold text-slate-600">৳</span>
+              <span className={`text-[19px] font-bold ${isUsdt ? 'text-[#059669]' : 'text-slate-600'}`}>
+                {isUsdt ? '$' : '৳'}
+              </span>
               <input
                 type="number"
+                step={isUsdt ? '0.01' : '1'}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="Enter your balance"
+                placeholder={isUsdt ? (isEn ? 'Enter amount in USD ($)' : 'USDT ($) পরিমাণ লিখুন') : (isEn ? 'Enter your balance' : 'পরিমাণ লিখুন')}
                 className="flex-1 bg-transparent outline-none text-[14.5px] text-[#0e1c47] placeholder:text-slate-400"
                 required
               />
+              {isUsdt && numAmount > 0 && (
+                <span className="text-[12px] font-extrabold text-[#059669] shrink-0 whitespace-nowrap">
+                  ≈ ৳{formatBDT(convertedBdt)}
+                </span>
+              )}
             </div>
+            {isUsdt && numAmount > 0 && (
+              <div className="mt-1.5 flex items-center justify-between text-[11.5px] text-slate-600 px-1">
+                <span>
+                  {isEn ? `Fee (${feePct}%):` : `ফি (${feePct}%):`} <b>${feeValue}</b>
+                </span>
+                <span className="text-[#059669] font-bold">
+                  {isEn ? 'Net:' : 'পাবেন:'} ${receiveValue} (≈ ৳{formatBDT(receiveBdt)})
+                </span>
+              </div>
+            )}
           </div>
 
           <div>
@@ -280,19 +328,50 @@ export default function WithdrawScreen({
           </div>
 
           {numAmount > 0 && (
-            <div className="rounded-xl bg-[#f8fafc] border border-slate-200 px-3.5 py-2.5 space-y-1 text-[12.5px]">
-              <div className="flex items-center justify-between text-slate-600">
-                <span>Withdraw Amount</span>
-                <span className="font-bold text-[#0e1c47]">৳{formatBDT(numAmount)}</span>
+            <div className="rounded-xl bg-[#f8fafc] border border-slate-200 px-3.5 py-2.5 space-y-1.5 text-[12.5px]">
+              <div className="flex items-center justify-between text-slate-600 gap-2">
+                <span>{isEn ? 'Withdraw Amount' : 'উত্তোলনের পরিমাণ'}</span>
+                <span className="font-bold text-[#0e1c47] text-right">
+                  {isUsdt ? (
+                    <>
+                      ${formatBDT(numAmount)}{' '}
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        (≈ ৳{formatBDT(convertedBdt)})
+                      </span>
+                    </>
+                  ) : (
+                    `৳${formatBDT(numAmount)}`
+                  )}
+                </span>
               </div>
-              <div className="flex items-center justify-between text-rose-600">
-                <span>Service Fee ({feePct}%)</span>
-                <span className="font-bold">-৳{formatBDT(feeValue)}</span>
+              <div className="flex items-center justify-between text-rose-600 gap-2">
+                <span>{isEn ? `Service Fee (${feePct}%)` : `সার্ভিস ফি (${feePct}%)`}</span>
+                <span className="font-bold">
+                  {isUsdt ? `-$${formatBDT(feeValue)}` : `-৳${formatBDT(feeValue)}`}
+                </span>
               </div>
-              <div className="flex items-center justify-between pt-1 border-t border-slate-200 text-[#059669] text-[13.5px]">
-                <span className="font-bold">You will receive</span>
-                <span className="font-extrabold">৳{formatBDT(receiveValue)}</span>
+              <div className="flex items-center justify-between pt-1.5 border-t border-slate-200 text-[#059669] text-[13.5px] gap-2">
+                <span className="font-bold">{isEn ? 'You will receive' : 'আপনি পাবেন'}</span>
+                <span className="font-extrabold text-right">
+                  {isUsdt ? (
+                    <>
+                      ${formatBDT(receiveValue)}{' '}
+                      <span className="text-[11px] font-semibold text-emerald-700">
+                        (≈ ৳{formatBDT(receiveBdt)})
+                      </span>
+                    </>
+                  ) : (
+                    `৳${formatBDT(receiveValue)}`
+                  )}
+                </span>
               </div>
+              {isUsdt && (
+                <div className="text-[11px] text-slate-500 text-right pt-0.5">
+                  {isEn
+                    ? `Deducted from balance: ৳${formatBDT(convertedBdt)} (1 USDT = ৳${usdtRate})`
+                    : `অ্যাকাউন্ট থেকে কাটা হবে: ৳${formatBDT(convertedBdt)} (1 USDT = ৳${usdtRate})`}
+                </div>
+              )}
             </div>
           )}
 

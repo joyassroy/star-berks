@@ -1,7 +1,7 @@
 'use client'
 
-import React, { useState } from 'react'
-import { ArrowLeft, LayoutGrid, CheckCircle2, Zap, Sparkles, Loader2 } from 'lucide-react'
+import React, { useState, useEffect, useRef } from 'react'
+import { ArrowLeft, LayoutGrid, CheckCircle2, Zap, Sparkles, Loader2, Volume2, VolumeX } from 'lucide-react'
 import { t } from '@/lib/i18n'
 
 function getDhakaDateStr() {
@@ -19,8 +19,16 @@ function getDhakaDateStr() {
 
 export default function StartPowerScreen({ user, plans, settings = {}, onBack, onRefresh, showToast }) {
   const lang = user?.language || 'বাংলা'
+  const isEn = lang === 'English'
   const [loading, setLoading] = useState(false)
-  const [justClaimed, setJustClaimed] = useState(null)
+  const [videoOpen, setVideoOpen] = useState(false)
+  const [countdown, setCountdown] = useState(10)
+  const [muted, setMuted] = useState(false)
+  const [rewardPopup, setRewardPopup] = useState(null)
+  const videoRef = useRef(null)
+  const apiResultRef = useRef(null)
+  const timerRef = useRef(null)
+  const finishRef = useRef(null)
 
   const todayStr = getDhakaDateStr()
   const lastDateStr = user?.last_power_date
@@ -51,26 +59,89 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
       ? ownedPlans.map((p) => `VIP${p.level}`).join('+')
       : 'VIP0'
 
-  async function handleStartPower() {
-    setLoading(true)
-    try {
-      const res = await fetch('/api/power/start', { method: 'POST' })
-      const data = await res.json()
-      if (!res.ok) {
-        showToast(data.error || 'Could not start power session.', 'error')
-        return
-      }
-      const rewardAmt = Number(data.reward).toFixed(2)
-      setJustClaimed(rewardAmt)
-      setTimeout(() => setJustClaimed(null), 2000)
-      showToast(`Power started! +৳${rewardAmt} credited to your balance.`, 'success')
-      await onRefresh()
-    } catch {
-      showToast('Network error.', 'error')
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+      if (finishRef.current) clearTimeout(finishRef.current)
+    }
+  }, [])
+
+  // Play video with sound as soon as popup opens
+  useEffect(() => {
+    if (!videoOpen || !videoRef.current) return
+    const vid = videoRef.current
+    vid.currentTime = 0
+    vid.muted = muted
+    const playPromise = vid.play()
+    if (playPromise?.catch) {
+      playPromise.catch(() => {
+        // Fallback to muted if browser autoplay policy blocks sound
+        vid.muted = true
+        setMuted(true)
+        vid.play().catch(() => {})
+      })
+    }
+  }, [videoOpen])
+
+  function toggleMute() {
+    const next = !muted
+    setMuted(next)
+    if (videoRef.current) {
+      videoRef.current.muted = next
     }
   }
+
+  async function handleStartPower() {
+    if (loading || completedToday || videoOpen) return
+    setLoading(true)
+    setCountdown(10)
+    setMuted(false)
+    setVideoOpen(true)
+    apiResultRef.current = null
+
+    // Start API call in parallel with the 10-second waterfall video popup
+    const apiPromise = fetch('/api/power/start', { method: 'POST' })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}))
+        return { ok: res.ok, data }
+      })
+      .catch(() => ({ ok: false, data: { error: 'Network error.' } }))
+
+    apiPromise.then((result) => {
+      apiResultRef.current = result
+    })
+
+    // 10-second countdown
+    let remaining = 10
+    if (timerRef.current) clearInterval(timerRef.current)
+    timerRef.current = setInterval(() => {
+      remaining -= 1
+      if (remaining >= 0) setCountdown(remaining)
+    }, 1000)
+
+    if (finishRef.current) clearTimeout(finishRef.current)
+    finishRef.current = setTimeout(async () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+      if (videoRef.current) {
+        videoRef.current.pause()
+      }
+      setVideoOpen(false)
+
+      const result = apiResultRef.current || (await apiPromise)
+      setLoading(false)
+
+      if (!result?.ok) {
+        showToast(result?.data?.error || 'Could not start power session.', 'error')
+        return
+      }
+
+      const rewardAmt = Number(result.data.reward || 0).toFixed(2)
+      setRewardPopup(rewardAmt)
+      await onRefresh()
+    }, 10000)
+  }
+
+  const progressPct = ((10 - countdown) / 10) * 100
 
   return (
     <div className="flex-1 flex flex-col bg-gradient-to-b from-[#eaf3ff] via-[#f3f8ff] to-[#eef5ff] pb-28">
@@ -91,17 +162,12 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
         </div>
       </div>
 
-      {/* Main video card */}
+      {/* Static dam image initially (video plays in popup after tapping Start Power) */}
       <div className="px-3 mt-4 animate-power-fade-up">
         <div className="relative rounded-[22px] overflow-hidden shadow-[0_12px_28px_rgba(3,40,120,0.18)] border-2 border-white bg-[#021338]">
-          <video
-            src="/videos/start-power.mp4"
-            poster={settings.img_start_power || '/images/start-power.jpg'}
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
+          <img
+            src={settings.img_start_power || '/images/start-power.jpg'}
+            alt="Hydroelectric power station"
             className="w-full h-[220px] object-cover block"
           />
 
@@ -135,16 +201,6 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
                 : 'bg-gradient-to-r from-[#0066ff] via-[#00e0ff] to-[#0066ff]'
             }`}
           />
-
-          {/* Floating reward pop animation */}
-          {justClaimed && (
-            <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 animate-power-float-reward">
-              <div className="px-4 py-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-green-400 text-white font-extrabold text-[16px] shadow-[0_8px_22px_rgba(16,185,129,0.45)] flex items-center gap-1 whitespace-nowrap">
-                <Sparkles className="w-4 h-4" />
-                +৳{justClaimed}
-              </div>
-            </div>
-          )}
 
           <div className="flex items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2.5">
@@ -183,7 +239,6 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
                   : 'gradient-power-btn animate-power-btn-glow'
               }`}
             >
-              {/* Moving glossy shine across button */}
               {!completedToday && (
                 <span className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-power-shimmer" />
               )}
@@ -192,7 +247,7 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
                 {loading ? (
                   <>
                     <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>{lang === 'English' ? 'Generating...' : 'চালু হচ্ছে...'}</span>
+                    <span>{isEn ? 'Generating...' : 'চালু হচ্ছে...'}</span>
                   </>
                 ) : completedToday ? (
                   <>
@@ -210,6 +265,92 @@ export default function StartPowerScreen({ user, plans, settings = {}, onBack, o
           </div>
         </div>
       </div>
+
+      {/* 5-Second Waterfall Video Popup Modal (with Sound) */}
+      {videoOpen && (
+        <div className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
+          <div className="w-full max-w-[360px] rounded-[24px] overflow-hidden bg-gradient-to-b from-[#04245e] to-[#021235] border-[1.5px] border-[#00b4ff]/80 shadow-[0_0_32px_rgba(0,145,255,0.45)] text-white">
+            <div className="relative">
+              <video
+                ref={videoRef}
+                src="/videos/start-power.mp4"
+                poster={settings.img_start_power || '/images/start-power.jpg'}
+                playsInline
+                loop
+                preload="auto"
+                className="w-full h-[225px] object-cover block bg-[#021338]"
+              />
+              {/* Countdown badge */}
+              <div className="absolute top-3 left-3 bg-[#021c52]/80 backdrop-blur-md border border-white/25 rounded-full px-3 py-1 text-[11.5px] font-extrabold text-cyan-200 flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 fill-cyan-300 text-cyan-300 animate-pulse" />
+                <span>{countdown}s</span>
+              </div>
+              {/* Mute/Unmute button */}
+              <button
+                type="button"
+                onClick={toggleMute}
+                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#021c52]/80 backdrop-blur-md border border-white/25 flex items-center justify-center text-white cursor-pointer"
+                aria-label="Toggle sound"
+              >
+                {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              </button>
+            </div>
+
+            <div className="p-4 space-y-2.5 text-center">
+              <div className="text-[15.5px] font-extrabold text-white">
+                {isEn ? 'Generating Hydropower...' : 'জলবিদ্যুৎ উৎপাদন চলছে...'}
+              </div>
+              <div className="w-full h-2 rounded-full bg-white/15 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#00b4ff] to-[#22e56b] transition-all duration-1000 ease-linear"
+                  style={{ width: `${Math.min(100, Math.max(12, progressPct))}%` }}
+                />
+              </div>
+              <div className="text-[11.5px] text-sky-200/90">
+                {isEn
+                  ? `Completing in ${countdown} seconds...`
+                  : `${countdown} সেকেন্ড পর আপনার অ্যাকাউন্টে টাকা যোগ হবে...`}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Celebratory Reward Added Popup Modal */}
+      {rewardPopup !== null && (
+        <div
+          className="fixed inset-0 z-[75] bg-black/65 backdrop-blur-sm flex items-center justify-center p-5"
+          onClick={() => setRewardPopup(null)}
+        >
+          <div
+            className="w-full max-w-[330px] rounded-[26px] bg-white p-6 text-center shadow-2xl space-y-3.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-16 h-16 mx-auto rounded-full bg-[#e9fbf0] text-[#10b948] flex items-center justify-center shadow-inner">
+              <CheckCircle2 className="w-10 h-10" strokeWidth={2.5} />
+            </div>
+            <div className="text-[18px] font-extrabold text-[#0b1f54]">
+              {isEn ? 'Congratulations!' : 'অভিনন্দন!'}
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-gradient-to-r from-[#10b948] to-[#22c55e] text-white font-extrabold text-[22px] shadow-[0_8px_20px_rgba(16,185,72,0.35)]">
+              <Sparkles className="w-5 h-5" />
+              +৳{rewardPopup}
+            </div>
+            <p className="text-[13px] text-slate-600 leading-relaxed">
+              {isEn
+                ? 'Your daily Start Power reward has been added to your account balance.'
+                : 'আজকের স্টার্ট পাওয়ারের টাকা আপনার অ্যাকাউন্ট ব্যালেন্সে সফলভাবে যোগ হয়েছে।'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setRewardPopup(null)}
+              className="w-full h-11 rounded-full bg-gradient-to-r from-[#0066ff] to-[#00b4ff] text-white font-extrabold text-[15px] shadow-md active:scale-95 transition cursor-pointer"
+            >
+              {isEn ? 'OK' : 'ঠিক আছে'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

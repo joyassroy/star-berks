@@ -91,17 +91,34 @@ export default function DepositScreen({
   const numericUsd = Number(usdAmount || 0)
   const convertedBdt = Math.round(numericUsd * rate)
 
-  // Auto-select first active account that has not reached its max_limit (for bKash / Nagad auto-rotation)
+  // Auto-rotate across all active accounts that have not reached their max_limit
   const activeAccounts = paymentMethods.filter(
     (p) => String(p.method).toLowerCase() === method.toLowerCase()
   )
-  const availableAccount =
-    activeAccounts.find(
-      (p) =>
-        !p.max_limit ||
-        Number(p.max_limit) <= 0 ||
-        Number(p.used_amount || 0) < Number(p.max_limit)
-    ) || activeAccounts[0]
+  const eligibleAccounts = activeAccounts.filter(
+    (p) =>
+      !p.max_limit ||
+      Number(p.max_limit) <= 0 ||
+      Number(p.used_amount || 0) < Number(p.max_limit)
+  )
+  const pool = eligibleAccounts.length > 0 ? eligibleAccounts : activeAccounts
+
+  const [rotIndex, setRotIndex] = useState(0)
+
+  useEffect(() => {
+    if (step === 'checkout') return
+    if (typeof window === 'undefined') return
+    try {
+      const key = `edp_pay_rot_${method.toLowerCase()}`
+      const next = (Number(sessionStorage.getItem(key) || 0) + 1) % 100000
+      sessionStorage.setItem(key, String(next))
+      setRotIndex(next)
+    } catch {
+      // ignore storage errors
+    }
+  }, [method, step])
+
+  const availableAccount = pool.length > 0 ? pool[rotIndex % pool.length] : null
 
   const currentAccount = availableAccount || {
     label: `${method} Official`,
@@ -182,9 +199,17 @@ export default function DepositScreen({
         return
       }
     } else {
-      const cleanTxid = txid.trim()
-      if (!cleanTxid || cleanTxid.length < 4) {
-        showToast('Please enter a valid Transaction ID (TxID).', 'error')
+      const cleanTxid = txid.trim().toUpperCase().replace(/\s+/g, '')
+      const isBkashMethod = method.toLowerCase().includes('bkash')
+      const minLen = 8
+      const maxLen = isBkashMethod ? 12 : 15
+      if (!/^[A-Z0-9]+$/.test(cleanTxid) || cleanTxid.length < minLen || cleanTxid.length > maxLen) {
+        showToast(
+          isBkashMethod
+            ? 'সঠিক bKash TrxID দিন (৮-১২ অক্ষরের ইংরেজি অক্ষর ও সংখ্যা, সাধারণত ১০ অক্ষর)।'
+            : 'সঠিক Nagad TxnID দিন (৮-১৫ অক্ষরের ইংরেজি অক্ষর ও সংখ্যা, সাধারণত ১০-১২ অক্ষর)।',
+          'error'
+        )
         return
       }
     }
@@ -198,7 +223,7 @@ export default function DepositScreen({
         body: JSON.stringify({
           method,
           amount,
-          txid: isUsdt ? null : txid.trim(),
+          txid: isUsdt ? null : txid.trim().toUpperCase().replace(/\s+/g, ''),
           proof_image: isUsdt ? proofImage : null,
           channel: currentAccount.channel,
           target_account: currentAccount.account_value,
@@ -462,17 +487,27 @@ export default function DepositScreen({
           ) : (
             <div className="bg-white rounded-2xl p-4 shadow-card border border-slate-100 space-y-2.5">
               <label className="text-[13.5px] font-extrabold text-[#0b1b3a] block">
-                Enter Send Money TxID Number <span className="text-[#0066ff]">(Required)</span>
+                Enter {method} TrxID <span className="text-[#0066ff]">(Required)</span>
               </label>
               <input
                 type="text"
                 value={txid}
-                onChange={(e) => setTxid(e.target.value)}
+                maxLength={method.toLowerCase().includes('bkash') ? 12 : 15}
+                onChange={(e) => setTxid(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
                 disabled={expired}
-                placeholder="Enter Transaction ID (e.g. 9AB2CD3EFG)"
-                className="w-full h-[46px] px-3.5 rounded-xl border border-slate-200 bg-[#f8fafc] outline-none focus:border-[#0066ff] text-[14px] font-semibold text-[#0b1b3a] placeholder:text-slate-400 disabled:opacity-60"
+                placeholder={
+                  method.toLowerCase().includes('bkash')
+                    ? 'e.g. 9G78HJK21M (10 chars)'
+                    : 'e.g. 72A8B9C1D2E (10-12 chars)'
+                }
+                className="w-full h-[46px] px-3.5 rounded-xl border border-slate-200 bg-[#f8fafc] outline-none focus:border-[#0066ff] text-[14px] font-semibold uppercase tracking-wide text-[#0b1b3a] placeholder:text-slate-400 placeholder:normal-case placeholder:tracking-normal disabled:opacity-60"
                 required
               />
+              <div className="text-[11px] text-slate-500">
+                {method.toLowerCase().includes('bkash')
+                  ? 'bKash TrxID সাধারণত ১০ অক্ষরের (৮–১২ অক্ষর, শুধু ইংরেজি অক্ষর ও সংখ্যা)।'
+                  : 'Nagad TxnID সাধারণত ১০–১২ অক্ষরের (৮–১৫ অক্ষর, শুধু ইংরেজি অক্ষর ও সংখ্যা)।'}
+              </div>
             </div>
           )}
 

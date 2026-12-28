@@ -12,9 +12,10 @@ function signPayload(payloadBase64) {
   return crypto.createHmac('sha256', getSecret()).update(payloadBase64).digest('base64url')
 }
 
-export function createSession(userId) {
+export function createSession(userId, tokenVersion = 0) {
   const payload = {
     id: Number(userId),
+    tv: Number(tokenVersion || 0),
     exp: Date.now() + 1000 * 60 * 60 * 24 * 30,
   }
   const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url')
@@ -54,6 +55,11 @@ export async function getSessionUser() {
   const db = await getMongoDb()
   const row = await db.collection('users').findOne({ id: Number(payload.id) })
   if (!row) return null
+
+  // Invalidate old sessions immediately when admin (or user) changes login password
+  if (Number(payload.tv || 0) !== Number(row.token_version || 0)) {
+    return null
+  }
 
   const wallet = await db.collection('bound_wallets').findOne({ user_id: Number(row.id) })
 

@@ -76,7 +76,7 @@ export async function POST(req) {
       })
     }
 
-    const token = createSession(userId)
+    const token = createSession(userId, 0)
     const res = NextResponse.json({ ok: true, uid })
     res.cookies.set(SESSION_COOKIE, token, {
       httpOnly: true,

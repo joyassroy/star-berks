@@ -119,6 +119,22 @@ export default function AppClient({
     if (data.faqs) setFaqs(data.faqs)
   }, [])
 
+  // Auto-verify session when user returns to app or switches tabs (forces instant logout after admin password reset)
+  useEffect(() => {
+    if (!user) return
+    const checkSession = () => {
+      if (document.visibilityState === 'visible') {
+        refreshMe().catch(() => {})
+      }
+    }
+    window.addEventListener('focus', checkSession)
+    document.addEventListener('visibilitychange', checkSession)
+    return () => {
+      window.removeEventListener('focus', checkSession)
+      document.removeEventListener('visibilitychange', checkSession)
+    }
+  }, [user, refreshMe])
+
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' })
     setUser(null)

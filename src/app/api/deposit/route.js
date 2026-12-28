@@ -39,9 +39,17 @@ export async function POST(req) {
     let bdtEquivalent = amount
     let assignedAccount = body.target_account ? String(body.target_account).trim() : null
 
+    const cleanTxid = body.txid ? String(body.txid).trim().toUpperCase().replace(/\s+/g, '') : null
+
     if (methodRaw.toLowerCase().includes('bkash') || methodRaw.toLowerCase().includes('b kash')) {
       if (amount < 1250) {
         return NextResponse.json({ error: 'Minimum deposit amount for bKash / Nagad is ৳1,250.' }, { status: 400 })
+      }
+      if (!cleanTxid || !/^[A-Z0-9]{8,12}$/.test(cleanTxid)) {
+        return NextResponse.json(
+          { error: 'সঠিক bKash TrxID দিন (৮-১২ অক্ষরের ইংরেজি অক্ষর ও সংখ্যা, সাধারণত ১০ অক্ষর)।' },
+          { status: 400 }
+        )
       }
       method = 'B Kash'
       currency = 'BDT'
@@ -49,7 +57,11 @@ export async function POST(req) {
       displayAmount = `৳${formatBDT(amount)}`
       bdtEquivalent = amount
       const candidates = paymentMethods.filter((p) => String(p.method).toLowerCase() === 'bkash')
-      const chosen = candidates.find((p) => !p.max_limit || Number(p.max_limit) <= 0 || Number(p.used_amount || 0) < Number(p.max_limit)) || candidates[0]
+      const matched = assignedAccount ? candidates.find((p) => p.account_value === assignedAccount) : null
+      const chosen =
+        matched ||
+        candidates.find((p) => !p.max_limit || Number(p.max_limit) <= 0 || Number(p.used_amount || 0) < Number(p.max_limit)) ||
+        candidates[0]
       if (chosen) {
         assignedAccount = chosen.account_value
         channel = chosen.channel || channel
@@ -67,8 +79,18 @@ export async function POST(req) {
       if (amount < 1250) {
         return NextResponse.json({ error: 'Minimum deposit amount for bKash / Nagad is ৳1,250.' }, { status: 400 })
       }
+      if (!cleanTxid || !/^[A-Z0-9]{8,15}$/.test(cleanTxid)) {
+        return NextResponse.json(
+          { error: 'সঠিক Nagad TxnID দিন (৮-১৫ অক্ষরের ইংরেজি অক্ষর ও সংখ্যা, সাধারণত ১০-১২ অক্ষর)।' },
+          { status: 400 }
+        )
+      }
       const candidates = paymentMethods.filter((p) => String(p.method).toLowerCase() === 'nagad')
-      const chosen = candidates.find((p) => !p.max_limit || Number(p.max_limit) <= 0 || Number(p.used_amount || 0) < Number(p.max_limit)) || candidates[0]
+      const matched = assignedAccount ? candidates.find((p) => p.account_value === assignedAccount) : null
+      const chosen =
+        matched ||
+        candidates.find((p) => !p.max_limit || Number(p.max_limit) <= 0 || Number(p.used_amount || 0) < Number(p.max_limit)) ||
+        candidates[0]
       if (chosen) {
         assignedAccount = chosen.account_value
         channel = chosen.channel || channel
@@ -85,7 +107,7 @@ export async function POST(req) {
       display_amount: displayAmount,
       method,
       channel: body.channel ? String(body.channel).trim() : channel,
-      txid: body.txid ? String(body.txid).trim() : null,
+      txid: method === 'USDT' ? null : cleanTxid,
       proof_image: body.proof_image ? String(body.proof_image).trim() : null,
       target_account: assignedAccount,
       status: 'Pending',

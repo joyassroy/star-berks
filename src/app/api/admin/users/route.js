@@ -46,6 +46,8 @@ export async function PATCH(req) {
 
     if (body.newLoginPassword && String(body.newLoginPassword).length >= 4) {
       updates.password_hash = hashPassword(String(body.newLoginPassword))
+      // Bump token_version to force auto-logout on all active user sessions
+      updates.token_version = Number(user.token_version || 0) + 1
     }
 
     if (body.newWithdrawPassword && String(body.newWithdrawPassword).length >= 4) {
