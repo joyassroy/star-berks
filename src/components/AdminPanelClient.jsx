@@ -625,7 +625,7 @@ function EditUserModal({ user, onClose, onSaved, showToast }) {
         <Field label="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
         <Field label="Phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
         <div className="grid grid-cols-2 gap-2">
-          <Field label="VIP Level (0-4)" type="number" value={form.vip_level} onChange={(v) => setForm({ ...form, vip_level: v })} />
+          <Field label="VIP Level (0 = Free)" type="number" value={form.vip_level} onChange={(v) => setForm({ ...form, vip_level: v })} />
           <Field label="Balance (৳)" type="number" step="0.01" value={form.balance} onChange={(v) => setForm({ ...form, balance: v })} />
           <Field label="Recharge Total" type="number" step="0.01" value={form.recharge_total} onChange={(v) => setForm({ ...form, recharge_total: v })} />
           <Field label="Total Income" type="number" step="0.01" value={form.total_income} onChange={(v) => setForm({ ...form, total_income: v })} />
@@ -1165,7 +1165,9 @@ function ImagesTab({ settings, plans, onRefresh, showToast }) {
 
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
         <div className="text-xs font-extrabold text-emerald-400">VIP Equipment Images</div>
-        {plans.map((plan) => {
+        {[...plans]
+          .sort((a, b) => Number(a.level || 0) - Number(b.level || 0))
+          .map((plan) => {
           const key = `plan_${plan.id}`
           return (
             <div key={plan.id} className="bg-slate-800/70 rounded-xl p-2.5 flex items-center gap-3">
@@ -1549,6 +1551,16 @@ function GiftsTab({ giftCodes = [], settings = {}, onRefresh, showToast }) {
 function ContentTab({ plans, notices, faqs = [], settings = {}, onRefresh, showToast }) {
   const [noticeForm, setNoticeForm] = useState({ title: '', body: '' })
   const [faqForm, setFaqForm] = useState({ question: '', answer: '' })
+  const [newPlan, setNewPlan] = useState({
+    level: '',
+    name: '',
+    daily_income: '',
+    cash_pledge: '',
+    upgrade_bonus: '',
+    image: '',
+  })
+  const [addingPlan, setAddingPlan] = useState(false)
+  const [uploadingNewPlanImg, setUploadingNewPlanImg] = useState(false)
   const [popupEnabled, setPopupEnabled] = useState(String(settings.home_notice_enabled ?? '1') === '1')
   const [popupTitle, setPopupTitle] = useState(settings.home_notice_title || 'Notice')
   const [popupBody, setPopupBody] = useState(settings.home_notice_body || '')
@@ -1636,9 +1648,71 @@ function ContentTab({ plans, notices, faqs = [], settings = {}, onRefresh, showT
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(p),
     })
+    const data = await res.json().catch(() => ({}))
     if (res.ok) {
-      showToast(`${p.name} updated!`)
+      showToast(`${p.name || `Vip ${p.level}`} updated!`)
       await onRefresh()
+    } else {
+      showToast(data.error || 'Failed to update VIP plan.', 'error')
+    }
+  }
+
+  async function handleNewPlanImage(file) {
+    if (!file) return
+    setUploadingNewPlanImg(true)
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      const res = await fetch('/api/admin/upload', { method: 'POST', body: fd })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Upload failed')
+      setNewPlan((prev) => ({ ...prev, image: data.url }))
+      showToast('VIP image uploaded!')
+    } catch (err) {
+      showToast(err.message || 'Image upload failed.', 'error')
+    } finally {
+      setUploadingNewPlanImg(false)
+    }
+  }
+
+  async function addPlan(e) {
+    e.preventDefault()
+    setAddingPlan(true)
+    try {
+      const levelNum = Math.floor(Number(newPlan.level))
+      const res = await fetch('/api/admin/equipment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          level: levelNum,
+          name: newPlan.name.trim() || `Vip ${levelNum}`,
+          daily_income: Number(newPlan.daily_income),
+          cash_pledge: Number(newPlan.cash_pledge),
+          upgrade_bonus: Number(newPlan.upgrade_bonus || 0),
+          image: newPlan.image.trim() || '/images/vip4.jpg',
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        showToast(data.error || 'Failed to add VIP plan.', 'error')
+        return
+      }
+      showToast(`${data.plan?.name || `Vip ${levelNum}`} added!`)
+      setNewPlan({ level: '', name: '', daily_income: '', cash_pledge: '', upgrade_bonus: '', image: '' })
+      await onRefresh()
+    } finally {
+      setAddingPlan(false)
+    }
+  }
+
+  async function deletePlan(plan) {
+    const res = await fetch(`/api/admin/equipment?id=${plan.id}`, { method: 'DELETE' })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok) {
+      showToast(`${plan.name} deleted.`)
+      await onRefresh()
+    } else {
+      showToast(data.error || 'Failed to delete VIP plan.', 'error')
     }
   }
 
@@ -1743,11 +1817,93 @@ function ContentTab({ plans, notices, faqs = [], settings = {}, onRefresh, showT
       </form>
 
       {/* VIP Plans */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
-        <div className="text-xs font-extrabold text-sky-400">VIP Equipment Plans</div>
-        {plans.map((plan) => (
-          <PlanEditor key={plan.id} plan={plan} onSave={savePlan} />
-        ))}
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="text-xs font-extrabold text-sky-400">VIP Equipment Plans</div>
+          <span className="text-[10px] text-slate-400">Sorted by VIP level</span>
+        </div>
+
+        {/* Add New VIP Plan */}
+        <form onSubmit={addPlan} className="bg-slate-800/60 border border-sky-500/30 rounded-xl p-2.5 space-y-2">
+          <div className="text-[11px] font-bold text-emerald-400">+ Add New VIP Level</div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Field
+              label="VIP Number (e.g. 5)"
+              type="number"
+              value={newPlan.level}
+              onChange={(v) => setNewPlan((prev) => ({ ...prev, level: v }))}
+              placeholder="5"
+              required
+            />
+            <Field
+              label="Name (Optional)"
+              value={newPlan.name}
+              onChange={(v) => setNewPlan((prev) => ({ ...prev, name: v }))}
+              placeholder={newPlan.level ? `Vip ${newPlan.level}` : 'Vip 5'}
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            <Field
+              label="Income"
+              type="number"
+              value={newPlan.daily_income}
+              onChange={(v) => setNewPlan((prev) => ({ ...prev, daily_income: v }))}
+              placeholder="5000"
+              required
+            />
+            <Field
+              label="Pledge"
+              type="number"
+              value={newPlan.cash_pledge}
+              onChange={(v) => setNewPlan((prev) => ({ ...prev, cash_pledge: v }))}
+              placeholder="80000"
+              required
+            />
+            <Field
+              label="Bonus"
+              type="number"
+              value={newPlan.upgrade_bonus}
+              onChange={(v) => setNewPlan((prev) => ({ ...prev, upgrade_bonus: v }))}
+              placeholder="1500"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex-1 min-w-0">
+              <Field
+                label="Image URL (Optional)"
+                value={newPlan.image}
+                onChange={(v) => setNewPlan((prev) => ({ ...prev, image: v }))}
+                placeholder="/images/vip4.jpg"
+              />
+            </div>
+            <label className="mt-4 px-2.5 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[10.5px] font-bold flex items-center cursor-pointer shrink-0">
+              {uploadingNewPlanImg ? 'Uploading...' : 'Upload'}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                disabled={uploadingNewPlanImg}
+                onChange={(e) => {
+                  handleNewPlanImage(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </label>
+          </div>
+          <button
+            type="submit"
+            disabled={addingPlan || uploadingNewPlanImg}
+            className="w-full h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+          >
+            {addingPlan ? 'Adding...' : 'Add VIP Level'}
+          </button>
+        </form>
+
+        {[...plans]
+          .sort((a, b) => Number(a.level || 0) - Number(b.level || 0))
+          .map((plan) => (
+            <PlanEditor key={plan.id} plan={plan} onSave={savePlan} onDelete={deletePlan} />
+          ))}
       </div>
 
       {/* Notices */}
@@ -1822,19 +1978,43 @@ function ContentTab({ plans, notices, faqs = [], settings = {}, onRefresh, showT
   )
 }
 
-function PlanEditor({ plan, onSave }) {
+function PlanEditor({ plan, onSave, onDelete }) {
   const [p, setP] = useState(plan)
+
+  useEffect(() => {
+    setP(plan)
+  }, [plan])
+
   return (
     <div className="bg-slate-800/70 rounded-xl p-2.5 space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-white">{p.name}</span>
-        <button
-          type="button"
-          onClick={() => onSave(p)}
-          className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10.5px] font-bold cursor-pointer"
-        >
-          Save
-        </button>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-bold text-white truncate">
+          {p.name} <span className="text-[10px] text-sky-400 font-semibold">(Level {p.level})</span>
+        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => onSave(p)}
+            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold cursor-pointer"
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== 'undefined' && !window.confirm(`Delete ${p.name}?`)) return
+              onDelete(p)
+            }}
+            className="p-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 text-rose-400 cursor-pointer"
+            title={`Delete ${p.name}`}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        <Field label="VIP Level" type="number" value={p.level} onChange={(v) => setP({ ...p, level: Number(v) })} />
+        <Field label="Name" value={p.name} onChange={(v) => setP({ ...p, name: v })} />
       </div>
       <div className="grid grid-cols-3 gap-1.5">
         <Field label="Income" type="number" value={p.daily_income} onChange={(v) => setP({ ...p, daily_income: Number(v) })} />

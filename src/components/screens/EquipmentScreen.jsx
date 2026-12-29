@@ -50,7 +50,9 @@ export default function EquipmentScreen({ user, plans = [], onBack, onRefresh, s
 
       {/* VIP Cards */}
       <div className="px-3 mt-4 space-y-4">
-        {plans.map((plan) => {
+        {[...plans]
+          .sort((a, b) => Number(a.level || 0) - Number(b.level || 0))
+          .map((plan) => {
           const ownedVips =
             Array.isArray(user?.owned_vips) && user.owned_vips.length > 0
               ? user.owned_vips.map(Number)

@@ -178,6 +178,7 @@ async function seedMongo(db) {
       { id: 3, level: 3, name: 'Vip 3', daily_income: 750, cash_pledge: 12000, upgrade_bonus: 700, image: '/images/vip3.jpg' },
       { id: 4, level: 4, name: 'Vip 4', daily_income: 2000, cash_pledge: 40000, upgrade_bonus: 900, image: '/images/vip4.jpg' },
     ])
+    await db.collection('counters').updateOne({ _id: 'equipment_plans' }, { $set: { seq: 4 } }, { upsert: true })
   }
 
   const faqCount = await db.collection('faqs').countDocuments()
