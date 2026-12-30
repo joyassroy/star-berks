@@ -554,6 +554,17 @@ function UsersTab({ users, onRefresh, showToast }) {
               <div className="font-bold text-amber-400">৳{formatBDT(u.total_income)}</div>
             </div>
           </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
+            <div className="bg-slate-800/70 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
+              <span className="text-slate-400 font-semibold">মোট রেফার</span>
+              <span className="font-extrabold text-sky-400 text-[13px]">{u.l1_refer_count || 0} জন</span>
+            </div>
+            <div className="bg-emerald-950/50 border border-emerald-500/25 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
+              <span className="text-emerald-200/90 font-semibold">L1 VIP (Deposit)</span>
+              <span className="font-extrabold text-emerald-400 text-[13px]">{u.l1_vip_count || 0} জন</span>
+            </div>
+          </div>
         </div>
       ))}
 

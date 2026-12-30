@@ -26,8 +26,31 @@ export async function GET() {
   const userMap = new Map(rawUsers.map((u) => [Number(u.id), u]))
   const walletMap = new Map(rawWallets.map((w) => [Number(w.user_id), w]))
 
+  // Track users who have at least one approved (Success) deposit
+  const depositedUserIds = new Set(
+    rawDeposits.filter((d) => d.status === 'Success').map((d) => Number(d.user_id))
+  )
+
+  // Compute Level 1 referral counts per refer_code (L1 total + L1 deposited & active VIP)
+  const l1ReferCountMap = new Map()
+  const l1VipCountMap = new Map()
+  for (const r of rawUsers) {
+    const refCode = r.referred_by ? String(r.referred_by).trim().toUpperCase() : ''
+    if (!refCode) continue
+    l1ReferCountMap.set(refCode, (l1ReferCountMap.get(refCode) || 0) + 1)
+
+    const hasVip =
+      Number(r.vip_level || 0) >= 1 ||
+      (Array.isArray(r.owned_vips) && r.owned_vips.some((v) => Number(v) >= 1))
+    const hasDeposited = Number(r.recharge_total || 0) > 0 || depositedUserIds.has(Number(r.id))
+    if (hasVip && hasDeposited) {
+      l1VipCountMap.set(refCode, (l1VipCountMap.get(refCode) || 0) + 1)
+    }
+  }
+
   const users = rawUsers.map((u) => {
     const w = walletMap.get(Number(u.id))
+    const code = u.refer_code ? String(u.refer_code).trim().toUpperCase() : ''
     return {
       id: u.id,
       uid: u.uid,
@@ -39,6 +62,8 @@ export async function GET() {
       total_income: u.total_income,
       today_income: u.today_income,
       refer_code: u.refer_code,
+      l1_refer_count: code ? l1ReferCountMap.get(code) || 0 : 0,
+      l1_vip_count: code ? l1VipCountMap.get(code) || 0 : 0,
       language: u.language || 'বাংলা',
       has_withdraw_password: u.withdraw_password_hash ? 1 : 0,
       wallet_type: w?.wallet_type || null,
