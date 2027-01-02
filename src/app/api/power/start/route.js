@@ -56,6 +56,7 @@ export async function POST() {
     const ownedVips = getOwnedVips(dbUser)
     let reward = 10
     let vipLabel = 'VIP0'
+    let isFreePlan = true
 
     if (ownedVips.length > 0) {
       const ownedPlans = await db
@@ -67,6 +68,7 @@ export async function POST() {
       if (ownedPlans.length > 0) {
         reward = round2(ownedPlans.reduce((sum, p) => sum + Number(p.daily_income || 0), 0))
         vipLabel = ownedPlans.map((p) => `VIP${p.level}`).join(' + ')
+        isFreePlan = false
       }
     }
 
@@ -94,37 +96,39 @@ export async function POST() {
       created_at: timestamp,
     })
 
-    // Distribute 3-level Daily Income Commission: L1=12%, L2=6%, L3=3%
-    let nextRefCode = dbUser.referred_by
-    for (const tier of DAILY_COMMISSION_RATES) {
-      if (!nextRefCode) break
-      const referrer = await db.collection('users').findOne({ refer_code: nextRefCode })
-      if (!referrer) break
+    // Distribute 3-level Daily Income Commission: L1=12%, L2=6%, L3=3% (Paid VIP plans only)
+    if (!isFreePlan) {
+      let nextRefCode = dbUser.referred_by
+      for (const tier of DAILY_COMMISSION_RATES) {
+        if (!nextRefCode) break
+        const referrer = await db.collection('users').findOne({ refer_code: nextRefCode })
+        if (!referrer) break
 
-      const commission = round2(reward * tier.rate)
-      if (commission > 0) {
-        await db.collection('users').updateOne(
-          { id: Number(referrer.id) },
-          {
-            $set: {
-              balance: round2(Number(referrer.balance) + commission),
-              total_income: round2(Number(referrer.total_income) + commission),
-              today_income: round2(Number(referrer.today_income) + commission),
-            },
-          }
-        )
-        const commRecId = await getNextId(db, 'user_records')
-        await db.collection('user_records').insertOne({
-          id: commRecId,
-          user_id: Number(referrer.id),
-          title: `Level ${tier.level} Daily Commission (${tier.label}) - ${dbUser.name}`,
-          category: 'Commission',
-          amount: commission,
-          created_at: timestamp,
-        })
+        const commission = round2(reward * tier.rate)
+        if (commission > 0) {
+          await db.collection('users').updateOne(
+            { id: Number(referrer.id) },
+            {
+              $set: {
+                balance: round2(Number(referrer.balance) + commission),
+                total_income: round2(Number(referrer.total_income) + commission),
+                today_income: round2(Number(referrer.today_income) + commission),
+              },
+            }
+          )
+          const commRecId = await getNextId(db, 'user_records')
+          await db.collection('user_records').insertOne({
+            id: commRecId,
+            user_id: Number(referrer.id),
+            title: `Level ${tier.level} Daily Commission (${tier.label}) - ${dbUser.name}`,
+            category: 'Commission',
+            amount: commission,
+            created_at: timestamp,
+          })
+        }
+
+        nextRefCode = referrer.referred_by
       }
-
-      nextRefCode = referrer.referred_by
     }
 
     return NextResponse.json({ ok: true, reward })
